@@ -20,7 +20,8 @@ happens to the bank's loan-to-value risk if prices fall?
 | 8 | Quantile LightGBM, calibrated 80% interval: test coverage 80.0% | done |
 | 9 | Evaluation and error analysis ([model results](docs/model_results.md), [notebook](notebooks/02_model_comparison.ipynb)) | done |
 | 10 | SHAP explanations, global and per flat ([explainability](docs/explainability.md)) | done |
-| 11–16 | Stress test, monitoring, web app, docs | to do |
+| 11 | Mortgage book (real flats, synthetic loans) + stress test ([report](docs/stress_test.md), [notebook](notebooks/03_stress_test.ipynb)) | done |
+| 12–16 | Monitoring, web app, docs | to do |
 
 ## Data
 
@@ -49,6 +50,8 @@ python -m src.models.train_ml        # Random Forest + LightGBM with Optuna (abo
 python -m src.models.train_quantile  # q10 / q50 / q90 models and interval calibration
 python -m src.models.evaluate        # docs/model_results.md + charts
 python -m src.models.explain         # SHAP: docs/explainability.md + charts
+python -m src.portfolio.build_mortgage_book  # 5,000 synthetic loans on real flats
+python -m src.portfolio.stress_test  # docs/stress_test.md
 pytest -q
 ```
 
