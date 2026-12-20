@@ -351,3 +351,106 @@ Percentile bantları ve median'lar, sonradan test için kullanılacak aylar dahi
   A: A test asserts that kept rows plus removed rows equal the input, that every removed row has a reason, and that no id is in both tables. The removed rows are saved to `removed_rows.csv`.
 - Q: What would you do if new data arrived with an 8 m² flat?
   A: The area rule (12–300 m²) from `settings.yaml` would remove it with the reason "area below minimum". The current data never triggers that rule, but the pipeline is ready for data that is not pre-filtered.
+
+## Step 4 — Exploratory data analysis (EDA)
+
+### English
+
+**What we built**
+`notebooks/01_eda.ipynb`: ten short sections, each with a chart or table and a written observation, ending with a table "finding → consequence for the model". Charts are saved to `docs/img/` for the README.
+
+**Why this design**
+- *Every chart answers a modelling question.* EDA is not a gallery. Each section ends with a decision: which target, which features, which validation.
+- *matplotlib only.* Static images render on GitHub without running anything; interactive plotly charts do not.
+- *Imputed values are excluded where they would mislead.* For "price by build decade" we use only rows with `was_missing_build_year == False`; otherwise the medians we filled in during cleaning would create an artificial peak.
+- *Spearman rank correlation* instead of Pearson: it measures "when one goes up, does the other go up?" without assuming a straight line and is not dominated by extreme values. It is computed as the Pearson correlation of the ranks (`df.rank().corr()`).
+- *City maps as plain scatter plots* of longitude/latitude, with colours scaled per city, so the pattern inside each city is visible.
+
+**The main findings**
+1. **Target:** price is right-skewed (skewness 1.85), log(price) is symmetric (0.1) → model `log(price)`.
+2. **City is the strongest driver:** Warsaw 16,766 PLN/m² vs Radom 6,325 (factor 2.7). The spread inside a city is also large → fine location features are needed.
+3. **Small flats cost more per m²:** 15,741 (1 room) vs 12,327 (4 rooms).
+4. **Age is U-shaped:** 1970s–90s blocks are cheapest; pre-war and post-2000 are dearer.
+5. **The centre effect depends on the city:** strong in Kraków (−0.49) and Warsaw (−0.46), absent or reversed in Łódź, Lublin, Szczecin.
+6. **Raw amenity gaps mislead:** "storage room −14%" is about which buildings have storage rooms, not about the room itself (confounding).
+7. **Prices rose 9–26% in 11 months**, mostly between August and December 2023 → the model must know the price level of the valuation month; a random split would hide this.
+8. **Gross rental yield** is 4.9% (Kraków) to 7.5% (Radom): expensive cities have lower yields.
+9. **11% of listings cut their price**, median cut 3.9% → supports the negotiation discount.
+
+**Open point closed:** the lowest floor value is 1 and it is not cheaper than floor 2, so the data does not tell us whether 1 is the ground floor. The feature will be called `is_lowest_floor`.
+
+**Key code**
+
+```python
+# Spearman correlation without scipy: Pearson correlation of the ranks
+corr = listings[numeric].rank().corr()
+```
+
+```python
+# price index: every city's median price per m2, first month = 100
+monthly = sale.pivot_table(index="snapshot_month", columns="city",
+                           values="price_per_m2", aggfunc="median")
+index = 100 * monthly / monthly.iloc[0]
+```
+
+**Alternatives rejected**
+- *Automatic profiling reports* (ydata-profiling etc.): hundreds of charts, no conclusions, and nothing I could explain line by line.
+- *Interactive maps (folium/plotly) in the notebook:* they do not render on GitHub and make the file huge. The interactive map belongs in the React app.
+
+### Türkçe
+
+**Ne yaptık**
+`notebooks/01_eda.ipynb`: on kısa bölüm; her birinde bir grafik ya da tablo ve yazılı bir gözlem var. Sonunda "bulgu → model için sonucu" tablosu bulunuyor. Grafikler README için `docs/img/` içine kaydediliyor.
+
+**Neden bu tasarım**
+- *Her grafik bir modelleme sorusunu cevaplıyor.* EDA bir galeri değildir. Her bölüm bir kararla biter: hangi target, hangi feature'lar, hangi validation.
+- *Sadece matplotlib.* Statik görseller GitHub'da hiçbir şey çalıştırmadan görünür; interaktif plotly grafikleri görünmez.
+- *Yanıltacağı yerde doldurulmuş (imputed) değerler hariç tutuldu.* "Yapım on yılına göre fiyat" için sadece `was_missing_build_year == False` satırlar kullanıldı; yoksa cleaning'de doldurduğumuz median'lar yapay bir tepe oluştururdu.
+- *Pearson yerine Spearman rank correlation:* doğrusal ilişki varsaymadan "biri artınca diğeri artıyor mu?" sorusunu ölçer ve uç değerlerden etkilenmez. Rank'lerin Pearson correlation'ı olarak hesaplanır (`df.rank().corr()`).
+- *Şehir haritaları* enlem/boylam scatter plot'u; renkler şehir içinde ölçeklendi, böylece her şehrin kendi içindeki desen görünür.
+
+**Ana bulgular**
+1. **Target:** fiyat sağa çarpık (skewness 1,85), log(price) simetrik (0,1) → `log(price)` modellenecek.
+2. **En güçlü etken şehir:** Varşova 16.766 PLN/m², Radom 6.325 (2,7 kat). Şehir içi yayılım da büyük → ince lokasyon feature'ları gerekli.
+3. **Küçük daireler m² başına daha pahalı:** 15.741 (1 oda) ve 12.327 (4 oda).
+4. **Yaş etkisi U şeklinde:** 1970–90'ların blokları en ucuz; savaş öncesi ve 2000 sonrası daha pahalı.
+5. **Merkeze uzaklık etkisi şehre göre değişiyor:** Krakov (−0,49) ve Varşova'da (−0,46) güçlü; Łódź, Lublin, Szczecin'de yok ya da ters.
+6. **Ham amenity farkları yanıltıcı:** "storage room −%14" odanın kendisiyle değil, hangi binalarda olduğuyla ilgili (confounding).
+7. **Fiyatlar 11 ayda %9–26 arttı**, çoğu Ağustos–Aralık 2023 arasında → model, değerleme ayının fiyat seviyesini bilmeli; random split bu sorunu gizlerdi.
+8. **Gross rental yield** %4,9 (Krakov) ile %7,5 (Radom) arasında: pahalı şehirlerde getiri daha düşük.
+9. **İlanların %11'i fiyat indirmiş**, medyan indirim %3,9 → negotiation discount varsayımını destekliyor.
+
+**Kapanan açık nokta:** en düşük kat değeri 1 ve 2. kattan ucuz değil; yani veri, 1'in zemin kat olup olmadığını söylemiyor. Feature'ın adı `is_lowest_floor` olacak.
+
+**Reddedilen alternatifler**
+- *Otomatik profiling raporları:* yüzlerce grafik, sıfır sonuç; satır satır açıklayamayacağım bir şey.
+- *Notebook'ta interaktif harita (folium/plotly):* GitHub'da görünmez ve dosyayı şişirir. İnteraktif harita React app'in işi.
+
+### Glossary (EN → TR)
+
+| Term | Türkçe |
+|---|---|
+| Exploratory data analysis (EDA) | Keşifsel veri analizi |
+| Right-skewed | Sağa çarpık |
+| Log transformation | Logaritmik dönüşüm |
+| Rank correlation (Spearman) | Sıra korelasyonu |
+| Confounding | Karıştırıcı etki (üçüncü bir değişkenin yanıltması) |
+| Interaction | Etkileşim (bir etkinin başka bir değişkene bağlı olması) |
+| Price index | Fiyat endeksi |
+| Gross rental yield | Brüt kira getirisi |
+| Collinearity | Çoklu doğrusallık |
+
+### Interview questions
+
+- Q: Why do you model log(price) instead of price?
+  A: Price is right-skewed and its spread grows with size. The log is close to symmetric, and an error in log terms is a percentage error, which is how valuation accuracy is judged (MAPE, PPE10).
+- Q: Your raw data says a storage room lowers the price per m² by 14%. Is that true?
+  A: No, that is confounding. Storage rooms are common in older blocks outside the centre. To estimate the real effect you must hold location, age and type constant, which is what the hedonic regression does.
+- Q: What was the most important thing you learned from the EDA?
+  A: That asking prices rose by 9–26% during the 11 months. It decides the validation design: a random split would mix future and past and look too good. With a time split the model needs a price-level feature for the valuation month.
+- Q: Why Spearman and not Pearson correlation?
+  A: Many relationships here are monotonic but not linear (distance, age), and prices have outliers. Spearman works on ranks, so it handles both.
+- Q: Why did you exclude imputed values from some charts?
+  A: Imputed build years are group medians. Including them would put thousands of flats on the same year and distort the decade chart. The flags from step 3 make it easy to leave them out.
+- Q: Does distance to the centre lower the price?
+  A: In Warsaw and Kraków clearly yes; in several smaller cities there is no effect or the opposite. So the model must allow the effect to differ by city.

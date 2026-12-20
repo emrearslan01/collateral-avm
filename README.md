@@ -13,7 +13,8 @@ happens to the bank's loan-to-value risk if prices fall?
 | 1 | Repo skeleton, settings, data download, data dictionary | done |
 | 2 | Combine monthly snapshots, one row per listing ([dedup report](docs/dedup_report.md)) | done |
 | 3 | Cleaning with logged removals and missing-value flags ([data quality report](docs/data_quality.md)) | done |
-| 4–16 | EDA, features, models, stress test, monitoring, web app, docs | to do |
+| 4 | EDA notebook with written observations ([notebooks/01_eda.ipynb](notebooks/01_eda.ipynb)) | done |
+| 5–16 | Features, models, stress test, monitoring, web app, docs | to do |
 
 ## Data
 
