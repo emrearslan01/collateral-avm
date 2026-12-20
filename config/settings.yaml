@@ -90,3 +90,6 @@ models:
     optuna_trials: 40
     max_rounds: 1500           # upper limit; early stopping picks the real number
     early_stopping_rounds: 100
+  quantile:
+    quantiles: [0.10, 0.50, 0.90]
+    target_coverage: 0.80      # share of actual prices that should fall inside [q10, q90]

@@ -902,3 +902,127 @@ LightGBM kategorileri kendisi işleyebilir, ama model ONNX'e export edilecek ve 
   A: It captures non-linear effects and interactions automatically — size, age and location effects that differ by city and neighbourhood — which a linear model needs to be told about one by one.
 - Q: What does early stopping do?
   A: It watches the validation error while trees are added and stops when it has not improved for 100 rounds, then keeps the best number of trees. It prevents adding trees that only fit noise.
+
+## Step 8 — Quantile models and prediction intervals
+
+### English
+
+**What we built**
+- `src/models/train_quantile.py`: three LightGBM models with the quantile loss (10%, 50%, 90%), an interval calibration on the validation month, and `predictions_quantile.parquet` with `q10_price`, `predicted_price` (the median) and `q90_price` for every validation and test listing.
+- `interval_metrics()` in `evaluate.py`: coverage and average width.
+
+**Results**
+
+| Split | Coverage before calibration | After | Average width | Below / above |
+|---|---|---|---|---|
+| validation | 72.6% | 80.0% | 31.1% of the median | 10.0% / 10.0% |
+| **test** | 72.8% | **80.0%** | 31.7% of the median | 8.4% / 11.5% |
+
+The "done when" criterion (test coverage between 75% and 85%) is met. The median model alone has a test PPE10 of 61.7%, practically the same as the point model from step 7 (62.0%).
+
+In words: for a flat valued at 700,000 PLN the model typically says "between about 600,000 and 820,000 with 80% confidence".
+
+**Why the bank needs an interval**
+A single number hides risk. Two flats valued at 700,000 PLN are not the same collateral if one interval is ±8% and the other ±25%. A cautious lender can base the LTV on `q10` instead of the median.
+
+**How a quantile model works**
+A normal regression minimises squared error and learns the *mean*. A quantile model minimises the *pinball loss*: for the 10% quantile, predicting too high costs nine times more than predicting too low, so the model settles at the level that 10% of similar flats fall below.
+
+**Why calibration was needed**
+The raw interval covered only 72.6% of validation prices instead of 80%. That is typical: the models learn the spread of the training data too tightly. *Conformalized quantile regression* fixes it with one number:
+
+```python
+miss = np.maximum(lower - y_valid, y_valid - upper)   # > 0: outside the interval, by how much
+delta = np.quantile(miss, 0.80)                       # widen both ends by this
+```
+
+Here `delta` = +0.0202 on the log scale: each end of the interval moves outwards by about 2% of the price. The method makes no assumption about the shape of the errors. It only assumes that future flats resemble the validation flats — which the test months then confirm (80.0%).
+
+**Honest limits**
+- Coverage is 80% *on average*. It is not guaranteed for every city or segment; step 9 checks this.
+- The misses are not perfectly symmetric on test (8.4% below, 11.5% above): the market kept rising slightly after the validation month.
+- The training coverage (91%) is meaningless — the models have seen those rows.
+
+**Key code**
+
+```python
+lgb.LGBMRegressor(**params, objective="quantile", alpha=0.10)   # alpha = which quantile
+```
+
+```python
+np.sort(raw, axis=1)   # three separate models can cross in rare rows; sorting restores q10 <= q50 <= q90
+```
+
+**Alternatives rejected**
+- *Point prediction ± 1.28 × standard deviation of errors:* assumes normal errors with the same spread for every flat. Quantile models give wider intervals where prices are harder to predict.
+- *Bootstrap ensembles:* dozens of models to train and to ship to the browser.
+- *No calibration:* the interval would be labelled "80%" while covering 73%. A risk number that is wrong in the optimistic direction is the worst kind.
+
+### Türkçe
+
+**Ne yaptık**
+- `src/models/train_quantile.py`: quantile loss ile üç LightGBM modeli (%10, %50, %90), validation ayı üzerinde interval calibration ve her validation/test ilanı için `q10_price`, `predicted_price` (medyan), `q90_price` içeren `predictions_quantile.parquet`.
+- `evaluate.py` içinde `interval_metrics()`: coverage ve ortalama genişlik.
+
+**Sonuçlar**
+
+| Split | Calibration öncesi coverage | Sonrası | Ortalama genişlik |
+|---|---|---|---|
+| validation | %72,6 | %80,0 | medyanın %31,1'i |
+| **test** | %72,8 | **%80,0** | medyanın %31,7'si |
+
+"Done when" kriteri (test coverage %75–85) sağlandı. Medyan modelin test PPE10'u %61,7; 7. adımdaki point model (%62,0) ile pratikte aynı.
+
+Yani 700.000 PLN değerlenen bir daire için model tipik olarak "%80 güvenle yaklaşık 600.000 ile 820.000 arasında" diyor.
+
+**Banka neden interval ister**
+Tek bir sayı riski gizler. İkisi de 700.000 PLN değerlenen iki daire, birinin aralığı ±%8 diğerininki ±%25 ise aynı teminat değildir. Temkinli bir banka LTV'yi medyan yerine `q10` üzerinden hesaplayabilir.
+
+**Quantile model nasıl çalışır**
+Normal regresyon squared error'ı minimize eder ve *ortalamayı* öğrenir. Quantile model *pinball loss*'u minimize eder: %10 quantile için fazla yüksek tahmin, fazla düşük tahminden dokuz kat pahalıdır; model, benzer dairelerin %10'unun altında kaldığı seviyeye oturur.
+
+**Calibration neden gerekti**
+Ham interval validation fiyatlarının %80'i yerine sadece %72,6'sını kapsıyordu. Bu tipiktir: modeller training verisinin yayılımını fazla dar öğrenir. *Conformalized quantile regression* bunu tek sayıyla düzeltir: her validation dairesi için gerçek değerin interval'ın ne kadar *dışında* kaldığı (`miss`) hesaplanır; bunların 80. percentile'ı (`delta`) kadar iki uç da genişletilir. Burada `delta` = +0,0202 (log ölçeğinde): her uç fiyatın yaklaşık %2'si kadar dışarı kayar. Yöntem hataların şekli hakkında varsayım yapmaz; sadece gelecekteki dairelerin validation dairelerine benzediğini varsayar — test ayları bunu doğruluyor (%80,0).
+
+**Dürüst sınırlar**
+- Coverage *ortalamada* %80. Her şehir ya da segment için garanti değil; 9. adım bunu kontrol ediyor.
+- Test'te ıskalar tam simetrik değil (%8,4 altında, %11,5 üstünde): piyasa validation ayından sonra hafifçe yükselmeye devam etti.
+- Training coverage'ı (%91) anlamsız — modeller o satırları görmüş.
+
+**Önemli kod**
+- `objective="quantile", alpha=0.10`: alpha hangi quantile'ın öğrenileceğini söyler.
+- `np.sort(raw, axis=1)`: ayrı eğitilen üç model nadiren kesişebilir; sıralamak q10 ≤ q50 ≤ q90 sırasını geri getirir.
+
+**Reddedilen alternatifler**
+- *Point tahmin ± 1,28 × hata standart sapması:* her daire için aynı yayılımda normal dağılmış hata varsayar. Quantile modeller fiyatın zor tahmin edildiği yerde daha geniş aralık verir.
+- *Bootstrap ensemble:* eğitilecek ve browser'a gönderilecek onlarca model.
+- *Calibration yapmamak:* aralık "%80" etiketiyle %73 kapsardı. İyimser yönde yanlış bir risk sayısı en kötüsüdür.
+
+### Glossary (EN → TR)
+
+| Term | Türkçe |
+|---|---|
+| Prediction interval | Tahmin aralığı |
+| Quantile | Kantil (dağılımın belirli yüzdesinin altında kaldığı değer) |
+| Quantile regression | Kantil regresyonu |
+| Pinball loss | Kantil kayıp fonksiyonu |
+| Coverage | Kapsama oranı (gerçek değerin aralık içinde kalma yüzdesi) |
+| Calibration | Kalibrasyon |
+| Conformal prediction | Konformal tahmin (dağılım varsayımı gerektirmeyen aralık yöntemi) |
+| Interval width | Aralık genişliği |
+| Quantile crossing | Kantillerin kesişmesi |
+
+### Interview questions
+
+- Q: What is the difference between a confidence interval and a prediction interval?
+  A: A confidence interval describes uncertainty about an average (for example a coefficient). A prediction interval describes where a single new observation — one flat's price — is likely to fall; it is always wider.
+- Q: How does quantile regression work?
+  A: It replaces squared error with the pinball loss, which penalises over- and under-prediction asymmetrically. With weights 0.9 and 0.1 the minimum is at the 10% quantile of the conditional distribution.
+- Q: Your raw 80% interval covered only 73%. What did you do?
+  A: I calibrated it with conformalized quantile regression on the validation month: compute how far each actual value lies outside the interval, take the 80th percentile, and widen both ends by that amount. On the test months the coverage is then 80.0%.
+- Q: Does 80% coverage hold for every flat?
+  A: No. It is a marginal guarantee — on average over flats like those in the calibration data. Coverage can differ by city or price segment, so I report it per city in the evaluation.
+- Q: How would a bank use the interval?
+  A: As a conservatism lever: compute LTV on the lower bound for risk decisions, and send flats with a very wide interval to a human valuer instead of trusting the model.
+- Q: Why can quantiles cross and how do you handle it?
+  A: The three quantiles are separate models, so for a rare row the 10% prediction can exceed the 50% one. I sort the three predictions per row, a standard and harmless fix.
