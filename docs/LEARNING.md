@@ -454,3 +454,171 @@ index = 100 * monthly / monthly.iloc[0]
   A: Imputed build years are group medians. Including them would put thousands of flats on the same year and distort the decade chart. The flags from step 3 make it easy to leave them out.
 - Q: Does distance to the centre lower the price?
   A: In Warsaw and Kraków clearly yes; in several smaller cities there is no effect or the opposite. So the model must allow the effect to differ by city.
+
+## Step 5 — Feature engineering
+
+### English
+
+**What we built**
+- `sql/30_market_aggregates.sql` → `market_monthly`: for each city and month the median asking price per m², a price index, the median rent per m², the gross rental yield, and the *previous month's* values.
+- `src/features/build_features.py` → `data/processed/features.parquet`: 91,109 listings, 37 model features, the target and a `split` column.
+- `tests/test_features.py`: among others, a test that **proves** the target encoding is out-of-fold.
+
+**The features**
+
+| Group | Features |
+|---|---|
+| Size | `area_m2`, `rooms`, `area_per_room` |
+| Building | `building_age`, `floor`, `floor_count`, `floor_ratio`, `is_top_floor`, `is_lowest_floor`, type, material, condition, ownership, five amenity flags, three `was_missing_*` flags (`build_decade` is kept for the linear model) |
+| Location | `latitude`, `longitude`, `centre_distance_km`, seven POI distances, `poi_count`, `city` |
+| Neighbourhood price level | `te_h3_res8`, `te_h3_res7`, `te_city` (target encodings) |
+| Market | `gross_yield_prev` (city rental yield, previous month) |
+
+**Decision 1 — the target is a relative price**
+
+The EDA showed prices rising 9–26% in 11 months. A tree model cannot extrapolate: if it has only seen Warsaw at 15,000–17,000 PLN/m², it will not predict 17,500 next month. So we remove the price level from the target:
+
+```python
+baseline_price = area_m2 * price_level_prev          # typical flat of this size, last month's city level
+target = log(price) - log(baseline_price)
+# and back:  price = exp(target) * baseline_price
+```
+
+The model learns "this flat is worth 12% more than a typical flat of its size in its city". That statement stays true when the market moves; the market level is supplied separately each month. The average target is about 0.01 in train, validation and test — the drift is gone.
+
+`price_level_prev` is **last month's** median, not the current month's, because the current month's median already contains the prices we want to predict.
+
+**Decision 2 — one observation per listing: last price, last month**
+
+Each listing is valued in the month we last saw it, at its last asking price (after any cuts — the closest thing to a market-clearing price we have).
+
+**Decision 3 — H3 cells and target encoding**
+
+H3 is a grid of hexagons covering the earth. Resolution 8 cells are about 0.7 km² (a neighbourhood), resolution 7 about 5 km² (a district). We get 2,454 cells and 583 parent cells.
+
+A cell id is a category with thousands of values. Instead of one-hot encoding we replace it with a number: the average target of the training listings in that cell ("this neighbourhood is 15% above the city level"). This is *target encoding*.
+
+Small cells are noisy, so each cell is pulled towards its parent:
+
+```python
+te = (n * cell_mean + m * parent_value) / (n + m)     # m = 10
+```
+
+With 100 listings the cell speaks for itself; with 2 listings it is mostly the district's value; with 0 it *is* the district's value. District cells are smoothed towards the city in the same way.
+
+**Decision 4 — out-of-fold, to avoid leakage**
+
+If a training listing's own price is part of its cell average, the feature "knows" the answer. In a cell with 3 listings a third of the feature would be the target itself; the model would trust the feature too much and then fail on new flats, where the feature is honest.
+
+So training rows are split into 5 folds, and each fold is encoded with averages computed from the other 4. Validation and test rows are encoded from all training rows. The test changes one training listing's price by ×5 and checks that its own features do not move, while its neighbours' features in other folds do.
+
+Folds come from a hash of `property_key`, so identical flats under different ids share a fold, and the assignment is the same on every machine.
+
+**Decision 5 — time split with a "seen before" guard**
+
+| Split | Months | Listings |
+|---|---|---|
+| train | 2023-08 … 2024-03 | 54,704 |
+| valid | 2024-04 | 6,309 |
+| test | 2024-05, 2024-06 | 25,099 |
+| excluded | 2024-04 … 06 | 4,997 |
+
+`excluded` are validation/test listings whose `property_key` already occurs in an earlier period — possibly the same flat under a new id. Leaving them out makes the test slightly harder but honest.
+
+**Differences from PLAN.md**
+- *Months on market is not a model feature.* The bank values flats that are not listed; this feature would not exist at valuation time. The same goes for price cuts. They stay in the table for analysis.
+- *The snapshot month is not a feature;* the trend is handled by the relative target and the city price level instead.
+- *POI density* is `poi_count` (no POI coordinates in the data).
+- Rent data starts in 2023-11, so earlier months use the first yield observed for the city.
+
+**Alternatives rejected**
+- *Target = log(price) with the month as a feature:* trees cannot extrapolate a trend into future months.
+- *One-hot encoding of H3 cells:* 2,454 sparse columns, and no way to handle a cell never seen in training.
+- *Leave-one-out target encoding:* also leak-free, but each row would get a slightly different encoder; folds are easier to explain and to test.
+- *Using latitude/longitude only:* trees can cut on coordinates, but neighbourhood price level in one number is a much stronger and more interpretable signal (correlation with the target: 0.55 on test).
+
+### Türkçe
+
+**Ne yaptık**
+- `sql/30_market_aggregates.sql` → `market_monthly`: her şehir ve ay için medyan ilan m² fiyatı, fiyat endeksi, medyan m² kirası, gross rental yield ve *bir önceki ayın* değerleri.
+- `src/features/build_features.py` → `data/processed/features.parquet`: 91.109 ilan, 37 model feature'ı, target ve `split` kolonu.
+- `tests/test_features.py`: target encoding'in out-of-fold olduğunu **kanıtlayan** test dahil.
+
+**Karar 1 — target göreli fiyat**
+
+EDA fiyatların 11 ayda %9–26 arttığını gösterdi. Tree modeli extrapolate edemez: Varşova'yı sadece 15.000–17.000 PLN/m² aralığında gördüyse gelecek ay 17.500 tahmin edemez. Bu yüzden fiyat seviyesini target'tan çıkardık:
+
+`target = log(price) − log(area_m2 × şehrin geçen ayki m² fiyatı)`
+
+Model "bu daire, şehrindeki aynı büyüklükteki tipik daireden %12 daha değerli" bilgisini öğrenir. Piyasa hareket etse de bu ifade doğru kalır; piyasa seviyesi her ay ayrıca verilir. Ortalama target train, validation ve test'te yaklaşık 0,01 — drift ortadan kalktı.
+
+`price_level_prev` **geçen ayın** medyanıdır; bu ayın medyanı tahmin etmek istediğimiz fiyatları zaten içerir.
+
+**Karar 2 — ilan başına tek gözlem: son fiyat, son ay**
+
+Her ilan, son görüldüğü ayda ve son ilan fiyatıyla değerlenir (indirimlerden sonraki fiyat, elimizdeki piyasaya en yakın fiyattır).
+
+**Karar 3 — H3 hücreleri ve target encoding**
+
+H3, dünyayı altıgenlerle kaplayan bir grid. Resolution 8 hücreleri yaklaşık 0,7 km² (mahalle), resolution 7 yaklaşık 5 km² (semt). 2.454 hücre ve 583 parent hücre çıktı.
+
+Hücre id'si binlerce değeri olan bir kategori. One-hot encoding yerine onu bir sayıyla değiştiriyoruz: o hücredeki training ilanlarının ortalama target'ı ("bu mahalle şehir seviyesinin %15 üstünde"). Buna *target encoding* denir.
+
+Küçük hücreler gürültülü olduğu için her hücre parent'ına doğru çekilir (smoothing): `te = (n × hücre_ortalaması + m × parent_değeri) / (n + m)`, m = 10. 100 ilanı olan hücre kendi adına konuşur; 2 ilanı olan çoğunlukla semtin değerini alır; hiç ilanı olmayan doğrudan semtin değerini alır.
+
+**Karar 4 — leakage olmaması için out-of-fold**
+
+Bir training ilanının kendi fiyatı hücre ortalamasına girerse feature cevabı "bilir". 3 ilanlı bir hücrede feature'ın üçte biri target'ın kendisidir; model bu feature'a fazla güvenir ve feature'ın dürüst olduğu yeni dairelerde başarısız olur.
+
+Bu yüzden training satırları 5 fold'a bölünür ve her fold, diğer 4 fold'dan hesaplanan ortalamalarla encode edilir. Validation ve test satırları tüm training satırlarından encode edilir. Test, bir training ilanının fiyatını 5 katına çıkarır ve o ilanın kendi feature'larının değişmediğini, başka fold'lardaki komşularınınkinin değiştiğini kontrol eder.
+
+Fold'lar `property_key` hash'inden gelir; farklı id altındaki aynı daireler aynı fold'a düşer ve atama her makinede aynıdır.
+
+**Karar 5 — "daha önce görüldü" korumalı time split**
+
+train 2023-08…2024-03 (54.704), valid 2024-04 (6.309), test 2024-05 ve 06 (25.099), excluded (4.997). `excluded`: `property_key` değeri daha önceki bir dönemde zaten bulunan validation/test ilanları — muhtemelen yeni id altında aynı daire. Bunları dışarıda bırakmak testi biraz zorlaştırır ama dürüst kılar.
+
+**PLAN.md'den farklar**
+- *Months on market model feature'ı değil.* Banka ilanda olmayan daireleri değerler; bu feature değerleme anında yoktur. Fiyat indirimleri için de aynısı geçerli. Analiz için tabloda duruyorlar.
+- *Snapshot month feature değil;* trend, göreli target ve şehir fiyat seviyesi ile çözüldü.
+- *POI density* = `poi_count` (veride POI koordinatı yok).
+- Kira verisi 2023-11'de başlıyor; önceki aylar şehir için gözlenen ilk yield değerini kullanıyor.
+
+**Reddedilen alternatifler**
+- *Target = log(price), ay da feature:* tree'ler trendi gelecek aylara extrapolate edemez.
+- *H3 hücreleri için one-hot encoding:* 2.454 seyrek kolon ve training'de hiç görülmemiş hücre için çözüm yok.
+- *Leave-one-out target encoding:* o da leakage'sız, ama fold'lar daha kolay anlatılır ve test edilir.
+- *Sadece latitude/longitude:* tree'ler koordinattan kesebilir, ama mahalle fiyat seviyesini tek sayıda vermek çok daha güçlü ve yorumlanabilir bir sinyal (test'te target ile korelasyon 0,55).
+
+### Glossary (EN → TR)
+
+| Term | Türkçe |
+|---|---|
+| Feature engineering | Öznitelik mühendisliği |
+| Target encoding | Kategoriyi hedef ortalamasıyla kodlama |
+| Out-of-fold (OOF) | Satırın kendi fold'u dışındaki veriden hesaplanan |
+| Smoothing / shrinkage | Yumuşatma / büzme (küçük grupları genel ortalamaya çekme) |
+| Hexagonal grid (H3) | Altıgen grid |
+| Time-based split | Zamana göre bölme |
+| Extrapolation | Görülen aralığın dışına tahmin |
+| Concept drift | Zamanla ilişkinin/seviyenin kayması |
+| Price index | Fiyat endeksi |
+| Baseline price | Referans fiyat |
+| One-hot encoding | Her kategori için ayrı 0/1 kolon |
+
+### Interview questions
+
+- Q: What is target encoding and what is its main risk?
+  A: Replacing a category (here an H3 cell) with the average target of training rows in that category. The risk is leakage: a row's own target becomes part of its feature. I prevent it with out-of-fold encoding for training rows and training-only statistics for validation and test rows.
+- Q: How do you know your target encoding does not leak?
+  A: There is a test. It multiplies one training listing's price by five, rebuilds the features, and asserts that this listing's encoded features are unchanged while those of neighbours in other folds change.
+- Q: Why smooth the cell averages?
+  A: A cell with two listings has a very noisy mean. Smoothing takes a weighted average of the cell and its parent district; the more listings, the more weight on the cell. It also gives a sensible value to cells with no training data.
+- Q: Why is your target not simply log(price)?
+  A: Prices rose 9–26% during the sample. Tree models cannot predict above the range they were trained on, so with a time split they would undervalue every later month. I model the price relative to last month's city level, which is stable over time, and multiply the level back in afterwards.
+- Q: Why last month's price level and not the current month's?
+  A: The current month's median is computed from the very prices I am predicting, so it would leak. Last month's level is what a valuer really knows at valuation time.
+- Q: You left "months on market" out of the model although the plan listed it. Why?
+  A: The model is used to value collateral that is not for sale. A feature that exists only for active listings cannot be supplied at prediction time, so training on it would make the model unusable.
+- Q: What does H3 give you that a postcode would not?
+  A: Equal-sized cells everywhere, a clean parent–child hierarchy for fallback, and the same function in Python and JavaScript, so the browser app can compute the cell from a map click.

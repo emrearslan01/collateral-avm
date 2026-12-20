@@ -14,7 +14,8 @@ happens to the bank's loan-to-value risk if prices fall?
 | 2 | Combine monthly snapshots, one row per listing ([dedup report](docs/dedup_report.md)) | done |
 | 3 | Cleaning with logged removals and missing-value flags ([data quality report](docs/data_quality.md)) | done |
 | 4 | EDA notebook with written observations ([notebooks/01_eda.ipynb](notebooks/01_eda.ipynb)) | done |
-| 5–16 | Features, models, stress test, monitoring, web app, docs | to do |
+| 5 | Feature table: H3 cells, out-of-fold target encoding, city price level, time split | done |
+| 6–16 | Models, stress test, monitoring, web app, docs | to do |
 
 ## Data
 
@@ -37,6 +38,7 @@ python -m src.ingest.data_dictionary
 python -m src.ingest.build_listings # combine + deduplicate -> data/interim/*.parquet
 python -m src.clean.clean           # remove impossible rows, fill missing values
 python -m src.clean.quality_report  # docs/data_quality.md
+python -m src.features.build_features # data/processed/features.parquet
 pytest -q
 ```
 

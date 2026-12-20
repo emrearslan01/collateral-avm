@@ -66,3 +66,12 @@ stress_test:
   negotiation_discount_sensitivity: [0.03, 0.05, 0.08]
   mortgage_book_size: 5000
   ltv_buckets: [0.60, 0.80, 1.00]
+
+# ---- Feature engineering (used in step 5) ----------------------------------
+features:
+  h3_resolution: 8          # hexagons of about 0.7 km2 (a neighbourhood)
+  h3_parent_resolution: 7   # about 5 km2 (a district)
+  # Target encoding: a cell's value is a weighted average of its own listings and its
+  # parent area. With `te_smoothing` listings the cell and the parent weigh the same.
+  te_smoothing: 10
+  te_folds: 5
