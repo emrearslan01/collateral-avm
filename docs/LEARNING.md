@@ -111,3 +111,122 @@ The download is *idempotent*: running it twice does not download twice (it check
   A: So that Windows, Linux and CI run the same code. An unpinned upgrade (for example a new pandas major version) can change results or break the pipeline without any change in the repo.
 - Q: Why keep thresholds in a YAML file instead of in the code?
   A: One place to change, easy to review, and non-programmers (a risk analyst) can read the assumptions without opening Python files.
+
+## Step 2 — Combine snapshots and deduplicate listings
+
+### English
+
+**What we built**
+- `sql/10_combine_snapshots.sql`: stacks the 11 monthly sale files into `sale_snapshots` (195,568 rows) and the 8 rent files into `rent_snapshots`, adding `snapshot_month` from the file name.
+- `sql/20_dedup_listings.sql`: builds `listings`, **one row per id** (92,967 rows), with the listing's history: first/last month, months listed, first/last price, price change %, number of price changes, gap flag.
+- `src/ingest/build_listings.py`: runs the two SQL files in DuckDB, saves three Parquet files to `data/interim/`, writes `docs/dedup_report.md`.
+- `tests/test_dedup.py`: runs the real SQL on tiny fake CSVs and checks every rule.
+
+**Why this design**
+- *Why deduplicate at all?* The dataset is a monthly photo of the listing site. A flat listed for four months appears four times. If we split rows into train and test, the model would be tested on flats it has already seen — **data leakage** — and the accuracy would look better than it really is. 52.5% of the raw rows were such repeats.
+- *Why `id` as the key?* We checked: an id never appears twice in one month and never changes city. So it identifies an offer reliably.
+- *Why keep the last snapshot's attributes?* Sellers correct their offers (area changed for 1,181 ids, coordinates for 2,752). The latest version is the best description. Prices are different: both the first and the last price are useful, so we keep both.
+- *Why not merge by fingerprint?* 27.5% of listings share city + coordinates + area + rooms + floor with another id. Some are the same flat relisted or advertised by two agencies, others are identical flats in a new building. The data cannot tell which, and merging would delete real flats. So the fingerprint is kept as a column (`property_key`) and used later: the train/test split will keep all ids with the same key on the same side.
+- *Why SQL in DuckDB and not pandas?* This is a set operation (group, first, last), which SQL expresses directly, and banks run this kind of logic in SQL warehouses. DuckDB needs no server: it is a library that reads CSV and writes Parquet.
+- *Why Parquet?* Column types are stored in the file (no re-parsing of CSV), it is compressed, and DuckDB/pandas read only the columns they need.
+
+**Key code**
+
+```sql
+-- value of price in the row with the latest snapshot_month
+arg_max(price, snapshot_month) AS last_price,
+arg_min(price, snapshot_month) AS first_price,
+```
+
+```sql
+-- previous month's price of the same listing, to count price changes
+LAG(price) OVER (PARTITION BY id ORDER BY snapshot_month) AS previous_price
+...
+COUNT(*) FILTER (WHERE price <> previous_price) AS n_price_changes
+```
+
+```sql
+-- a gap: seen in fewer months than the span between first and last month
+months_listed < date_diff('month', first, last) + 1 AS has_listing_gap
+```
+
+`'YYYY-MM'` text sorts in the same order as time, so `MIN`/`MAX` and `ORDER BY` work on it without converting to dates.
+
+**What the data told us**
+- Half of the listings (51%) are seen in only one snapshot; the average is 2.1 months.
+- 11.1% of listings cut their price while listed (median cut −3.9%); 2.7% raised it. This is direct evidence for the negotiation-discount assumption (3–8%) used later.
+- Listings in smaller cities stay longer (radom 3.5 months on average vs warszawa 1.9) — a liquidity signal.
+- `months_listed` is *censored*: a listing first seen in 2023-08 or still present in 2024-06 may have been listed longer than we can observe.
+
+**Alternatives rejected**
+- `SELECT DISTINCT` or "keep the first row": loses the price history, which we need for the mortgage book and for market features.
+- `ROW_NUMBER() ... WHERE rn = 1` then join back the first row: correct, but `arg_min`/`arg_max` say the same thing in one line each.
+- A persistent `.duckdb` database file: one more artifact to manage; Parquet files are enough and can be opened by any tool.
+
+### Türkçe
+
+**Ne yaptık**
+- `sql/10_combine_snapshots.sql`: 11 aylık satış dosyasını `sale_snapshots` tablosunda (195.568 satır), 8 kira dosyasını `rent_snapshots` tablosunda birleştirir; `snapshot_month` dosya adından gelir.
+- `sql/20_dedup_listings.sql`: `listings` tablosunu kurar, **her id için tek satır** (92.967 satır) ve ilanın geçmişi: ilk/son ay, kaç ay listelendiği, ilk/son fiyat, fiyat değişimi %, fiyat değişikliği sayısı, gap flag.
+- `src/ingest/build_listings.py`: iki SQL dosyasını DuckDB'de çalıştırır, üç Parquet dosyasını `data/interim/` içine yazar ve `docs/dedup_report.md` raporunu üretir.
+- `tests/test_dedup.py`: gerçek SQL'i küçük sahte CSV'ler üzerinde çalıştırır ve her kuralı kontrol eder.
+
+**Neden bu tasarım**
+- *Neden deduplication?* Dataset, ilan sitesinin aylık fotoğrafı gibi. Dört ay ilanda kalan daire dört kez görünür. Satırları train ve test'e bölersek model daha önce gördüğü daire üzerinde test edilir — **data leakage** — ve doğruluk olduğundan iyi görünür. Raw satırların %52,5'i böyle tekrarlardı.
+- *Neden key olarak `id`?* Kontrol ettik: bir id aynı ayda iki kez görünmüyor ve şehri hiç değişmiyor. Yani ilanı güvenilir şekilde tanımlıyor.
+- *Neden son snapshot'ın özellikleri?* Satıcılar ilanlarını düzeltiyor (1.181 id'de alan, 2.752 id'de koordinat değişmiş). En güncel hali en doğru tanımdır. Fiyat farklı: hem ilk hem son fiyat işe yarar, ikisini de tutuyoruz.
+- *Neden fingerprint ile birleştirmedik?* İlanların %27,5'i şehir + koordinat + alan + oda + kat bilgisini başka bir id ile paylaşıyor. Bazıları yeniden yayınlanan ya da iki emlakçının verdiği aynı daire, bazıları yeni binadaki birbirinin aynısı daireler. Veri bunları ayırt edemiyor; birleştirirsek gerçek daireleri sileriz. Bu yüzden fingerprint bir kolon olarak tutuluyor (`property_key`) ve sonra kullanılacak: train/test split aynı key'e sahip bütün id'leri aynı tarafa koyacak.
+- *Neden pandas değil DuckDB'de SQL?* Bu bir küme işlemi (group, first, last); SQL bunu doğrudan ifade eder ve bankalar bu tür mantığı SQL warehouse'larında çalıştırır. DuckDB server gerektirmez: CSV okuyup Parquet yazan bir kütüphanedir.
+- *Neden Parquet?* Kolon tipleri dosyada saklanır (CSV'yi tekrar parse etmek yok), sıkıştırılmıştır ve sadece gereken kolonlar okunur.
+
+**Önemli kod**
+- `arg_max(price, snapshot_month)`: "en son snapshot_month'a sahip satırdaki price değeri". `arg_min` ilk ay için aynısı.
+- `LAG(price) OVER (PARTITION BY id ORDER BY snapshot_month)`: aynı ilanın bir önceki aydaki fiyatı; fiyat değişikliklerini saymak için.
+- Gap: ilanın görüldüğü ay sayısı, ilk ve son ay arasındaki süreden azsa ilan bir ara kaybolup geri gelmiştir.
+- `'YYYY-MM'` metni zaman sırasıyla aynı sıralanır; bu yüzden `MIN`/`MAX` tarihe çevirmeden çalışır.
+
+**Veri bize ne söyledi**
+- İlanların yarısı (%51) sadece bir snapshot'ta görünüyor; ortalama 2,1 ay.
+- İlanların %11,1'i listedeyken fiyat indirmiş (medyan indirim −%3,9); %2,7'si artırmış. Bu, ileride kullanacağımız negotiation discount varsayımı (%3–8) için doğrudan kanıt.
+- Küçük şehirlerde ilanlar daha uzun kalıyor (radom ortalama 3,5 ay, warszawa 1,9) — bir likidite sinyali.
+- `months_listed` *censored*: 2023-08'de ilk görülen ya da 2024-06'da hâlâ duran bir ilan, görebildiğimizden daha uzun süredir listede olabilir.
+
+**Reddedilen alternatifler**
+- `SELECT DISTINCT` ya da "ilk satırı tut": fiyat geçmişi kaybolur; mortgage book ve market feature'ları için ona ihtiyacımız var.
+- `ROW_NUMBER() ... WHERE rn = 1`: doğru ama `arg_min`/`arg_max` aynı şeyi tek satırda söylüyor.
+- Kalıcı `.duckdb` dosyası: yönetilecek bir dosya daha; Parquet yeterli ve her araçla açılır.
+
+### Glossary (EN → TR)
+
+| Term | Türkçe |
+|---|---|
+| Deduplication | Tekrarlayan kayıtların teke indirilmesi |
+| Data leakage | Veri sızıntısı (test bilgisinin eğitime karışması) |
+| Primary key | Birincil anahtar |
+| Fingerprint | Parmak izi (özelliklerden üretilen kimlik) |
+| Window function | Pencere fonksiyonu |
+| Aggregate | Toplulaştırma (gruplama sonucu tek değer) |
+| Relisting | İlanın yeniden yayınlanması |
+| Censored data | Sansürlü veri (gerçek süre gözlem penceresinin dışına taşıyor) |
+| Time on market | İlanda kalma süresi |
+| Liquidity | Likidite (ne kadar hızlı satılabildiği) |
+| Columnar format (Parquet) | Kolon bazlı dosya formatı |
+
+### Interview questions
+
+- Q: Why did you deduplicate before splitting into train and test?
+  A: The data is monthly snapshots, so the same listing appears in several months. Splitting rows would put the same flat in train and test. The model would partly memorise prices and the test metrics would be too optimistic. One row per listing removes that leakage.
+- Q: How did you decide that `id` is a reliable key?
+  A: I tested it: no id appears twice within a month, and no id ever changes city. I also built a fingerprint from city, rounded coordinates, area, rooms and floor to see how many ids might describe the same flat.
+- Q: 27% of listings share a fingerprint with another id. Why did you not merge them?
+  A: Because the collisions are ambiguous: relistings, several agencies, but also identical flats in one new building, often in the same month. Merging would delete real, different flats. I kept the fingerprint as `property_key` and use it as a group in the split, which prevents leakage without losing data.
+- Q: What does `arg_max(price, snapshot_month)` do, and how would you write it in a database without it?
+  A: It returns the price from the row with the largest snapshot_month in each group. Without it: `ROW_NUMBER() OVER (PARTITION BY id ORDER BY snapshot_month DESC)` and keep the rows where it equals 1.
+- Q: When a seller changed the area between snapshots, which value did you keep and why?
+  A: The last one. An edit is usually a correction, so the latest version is the most accurate description of the flat.
+- Q: What is wrong with using `months_listed` as "time on market"?
+  A: It is censored. We only see 11 months, so listings present in the first or last snapshot may have a longer real duration. It is also a lower bound in general because the snapshots are monthly.
+- Q: What business insight came out of this step?
+  A: About 11% of listings cut their asking price, with a median cut of about 4%. That supports applying a negotiation discount when using asking prices as collateral values.
+- Q: Why DuckDB?
+  A: It runs SQL inside the Python process with no server, reads CSV and Parquet directly, and is fast enough for millions of rows on a laptop. The SQL files would run with small changes on a real warehouse.
