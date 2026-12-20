@@ -1388,3 +1388,95 @@ shortfall      = max(0, outstanding_balance - stressed_value)
   A: The flats, their attributes and prices are real listings. Loan amounts, LTVs, rates and terms are simulated from stated assumptions. The results show the method, not the risk of a real bank.
 - Q: Why did you pick collateral the model had not trained on?
   A: Otherwise the model would be valuing flats whose prices it has memorised, and the LTV distribution would look tighter than it would be in real use.
+
+---
+
+## Step 12 — Monitoring (drift and performance)
+
+### English
+
+**What we built**
+- `sql/40_monitoring.sql`: model error per month (and per month × city) on months after training.
+- `src/monitoring/drift.py`: PSI per key feature and month, the retrain rule, a chart → `docs/monitoring.md`, `docs/img/monitoring.png`, `data/processed/monitoring.json` (for the web app).
+- `tests/test_monitoring.py`: PSI on known values, and the three cases of the rule.
+
+**Two different questions**
+1. *Has the input data changed?* → **PSI** (Population Stability Index). We do not need the true price for this, so it works the same day new data arrives.
+2. *Is the model still accurate?* → PPE10 / MAPE / bias / interval coverage per month. This needs the true price, so in a real bank it arrives late (after the sale).
+
+**How PSI works**
+- Cut the training values of a feature into 10 bins holding 10% each (deciles). Count what share of the new month falls in each bin.
+- `PSI = Σ (actual − expected) × ln(actual / expected)`. Both factors have the same sign, so every bin adds a positive number. 0 = identical.
+- Rule of thumb used in banks: < 0.10 stable, 0.10–0.25 watch, > 0.25 significant shift.
+- For text columns (city, building type) each category is a bin. Empty bins are floored at 0.0001 so `ln` is defined.
+
+**The rule** (thresholds in `config/settings.yaml`): retrain recommended if any key feature has PSI > 0.25 in a month after training, **or** PPE10 fell by more than 5 points since the first month after training (2024-04).
+
+**Results**
+- Status: **no retrain needed**. Largest PSI after training is 0.022 (`city`). PPE10: 63.2% (2024-04) → 62.8% → 61.4% (2024-06), a fall of 1.8 points. Bias moves from +0.1% to −1.0%: the model slowly falls behind a rising market, which is the first thing to watch.
+- Interval coverage stays at 79.5–80.2%, so the calibration holds.
+
+**Two things the real data taught us**
+- **PSI found a data problem.** `city` has PSI 0.51 in 2024-02 — a *training* month. Reason: Łódź has **zero** listings in the 2024-02 snapshot (500–750 in other months). The source file is incomplete for that month. The rule ignores it because it only looks at months after training, but in production this check would have caught a broken data feed.
+- **`price_level_prev` must not be monitored with PSI.** Its PSI is 2–3 in every month, because it is the city price level and prices rise each month: a new month always lands in the top bins. This is a feature that moves *by design*; the relative target already handles it. A blind PSI rule would call for a retrain every single month. Lesson: choose monitored features by thinking, not by listing every column.
+
+**Limits**
+- Only three months after training, so "the trend" is three points.
+- The reference for PPE10 is the first month after training, not a long history.
+- 2024-06 has three times more listings (last snapshot: everything still on the market is valued there), so months are not perfectly comparable.
+
+### Türkçe
+
+**Ne yaptık**
+- `sql/40_monitoring.sql`: eğitimden sonraki aylarda aylık (ve ay × şehir) model hatası.
+- `src/monitoring/drift.py`: her ana özellik ve ay için PSI, yeniden eğitim kuralı, grafik → `docs/monitoring.md`, `monitoring.json` (web uygulaması için).
+- `tests/test_monitoring.py`: bilinen değerlerle PSI ve kuralın üç durumu.
+
+**İki ayrı soru**
+1. *Girdi verisi değişti mi?* → **PSI**. Gerçek fiyat gerekmez; yeni veri geldiği gün hesaplanır.
+2. *Model hâlâ doğru mu?* → Aylık PPE10 / MAPE / bias / aralık kapsaması. Gerçek fiyat gerekir; gerçek bankada geç gelir (satıştan sonra).
+
+**PSI nasıl çalışır**
+- Bir özelliğin eğitim değerlerini her biri %10 içeren 10 kutuya böl (desil). Yeni ayın her kutuya düşen payını say.
+- `PSI = Σ (gerçek − beklenen) × ln(gerçek / beklenen)`. İki çarpanın işareti aynıdır, her kutu pozitif katkı verir. 0 = aynı dağılım.
+- Bankalardaki pratik kural: < 0,10 stabil, 0,10–0,25 izle, > 0,25 anlamlı kayma.
+- Metin sütunlarında (şehir, bina tipi) her kategori bir kutudur. Boş kutular 0,0001'e yükseltilir ki `ln` tanımlı olsun.
+
+**Kural** (eşikler `config/settings.yaml` içinde): eğitimden sonraki bir ayda herhangi bir ana özelliğin PSI'ı > 0,25 ise **veya** PPE10 eğitimden sonraki ilk aya (2024-04) göre 5 puandan fazla düştüyse "yeniden eğitim önerilir".
+
+**Sonuçlar**
+- Durum: **yeniden eğitim gerekmiyor**. Eğitim sonrası en büyük PSI 0,022 (`city`). PPE10: %63,2 → %62,8 → %61,4, yani 1,8 puan düşüş. Bias +%0,1'den −%1,0'a kayıyor: model yükselen piyasanın yavaşça gerisinde kalıyor; ilk izlenecek şey bu.
+- Aralık kapsaması %79,5–80,2 arasında; kalibrasyon tutuyor.
+
+**Gerçek verinin öğrettiği iki şey**
+- **PSI bir veri hatası buldu.** `city` için 2024-02'de PSI 0,51 — bu bir *eğitim* ayı. Sebep: 2024-02 dosyasında Łódź için **sıfır** ilan var (diğer aylarda 500–750). Kaynak dosya o ay eksik. Kural bunu yok sayıyor çünkü yalnızca eğitim sonrası aylara bakıyor; ama canlı sistemde bu kontrol bozuk bir veri akışını yakalardı.
+- **`price_level_prev` PSI ile izlenmemeli.** Her ay PSI'ı 2–3 çıkıyor, çünkü bu şehir fiyat seviyesi ve fiyatlar her ay artıyor: yeni ay hep en üst kutulara düşüyor. Bu özellik *tasarım gereği* hareket eder; göreli hedef bunu zaten karşılıyor. Kör bir PSI kuralı her ay yeniden eğitim isterdi. Ders: izlenecek özellikleri düşünerek seç, bütün sütunları listeleme.
+
+**Sınırlar**
+- Eğitimden sonra yalnızca üç ay var; "trend" üç noktadan ibaret.
+- PPE10 referansı uzun bir geçmiş değil, eğitim sonrası ilk ay.
+- 2024-06'da üç kat fazla ilan var (son dosya: hâlâ piyasada olan her şey orada değerleniyor), aylar tam karşılaştırılabilir değil.
+
+### Glossary (EN → TR)
+
+| English | Türkçe | Short meaning |
+|---|---|---|
+| data drift | veri kayması | The input data distribution changes over time |
+| concept drift | kavram kayması | The relation between inputs and price changes |
+| PSI (Population Stability Index) | popülasyon kararlılık endeksi | One number for how much a distribution moved |
+| decile | desil | One of 10 equal-sized groups of sorted values |
+| reference period | referans dönem | The period new data is compared with |
+| threshold | eşik | The level where a rule fires |
+| retraining | yeniden eğitim | Fitting the model again on newer data |
+| model monitoring | model izleme | Regular checks on a model in use |
+| ground truth | gerçek değer | The true outcome, known later |
+| alert | alarm | A signal that a check failed |
+
+### Interview questions
+
+1. **What is PSI and how do you read it?** — It compares a feature's distribution now with a reference period, bin by bin: Σ (actual − expected) × ln(actual/expected). Below 0.10 stable, 0.10–0.25 watch, above 0.25 a significant shift.
+2. **What is the difference between data drift and concept drift?** — Data drift: the inputs change (other flats come to market). Concept drift: the relation changes (the same flat is now worth more). PSI sees the first; only error metrics on new true prices see the second.
+3. **Why monitor drift if you can just measure the error?** — The true value arrives late (a sale takes months). Input drift is visible immediately, so it is an early warning.
+4. **Your PSI for one feature is 2.3 every month. Do you retrain?** — Not before looking. Here it was the city price level, which rises every month by design. I removed it from the PSI list and monitor the model error and bias instead.
+5. **Did monitoring find anything real?** — Yes: PSI 0.51 on `city` in February 2024, because Łódź is missing from that source file. A data-feed problem, not a model problem.
+6. **How do you choose the retrain rule's thresholds?** — Start from the usual PSI levels and a business tolerance for accuracy (5 PPE10 points), then compare with normal month-to-month variation — here stable features stay below 0.02, so 0.25 is far outside noise.

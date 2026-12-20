@@ -100,3 +100,13 @@ models:
   quantile:
     quantiles: [0.10, 0.50, 0.90]
     target_coverage: 0.80      # share of actual prices that should fall inside [q10, q90]
+
+# ---- Monitoring (used in step 12) ------------------------------------------
+monitoring:
+  psi_warning: 0.10          # 0.10-0.25: moderate shift, watch
+  psi_alert: 0.25            # above: significant shift -> retrain recommended
+  ppe10_drop_points: 5       # retrain if PPE10 falls by more than this vs the reference month
+  key_features: [area_m2, rooms, building_age, floor, centre_distance_km, poi_count,
+                 te_h3_res8, city, building_type, condition]
+  # price_level_prev is NOT monitored with PSI: it is a city price level that rises every
+  # month by design, so its PSI is always huge (about 2-3) and says nothing about the model.
