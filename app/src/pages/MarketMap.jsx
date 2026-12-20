@@ -8,9 +8,9 @@ import { useData } from "../lib/data.js";
 import { number, pct, pln, signedPct } from "../lib/format.js";
 
 // One hue, light to dark = low to high
-const SEQUENTIAL = ["#b6d5f8", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"];
+const SEQUENTIAL = ["#d4e8dc", "#9fcfb6", "#5fae8c", "#2a8566", "#0e5a43"];
 // Two hues around a neutral grey = below / above the city median
-const DIVERGING = ["#1b64be", "#84b9f3", "#d3d7db", "#e89a9a", "#c9403f"];
+const DIVERGING = ["#2a8566", "#9fcfb6", "#d8d3c8", "#e0a98a", "#b4532a"];
 const DIVERGING_LIMITS = [-15, -5, 5, 15];
 
 function FitBounds({ bounds }) {
@@ -62,7 +62,7 @@ export default function MarketMap() {
           </select>
         </label>
         <Segmented label="Colour by" value={metric} onChange={setMetric}
-                   options={[["price", "Price per m²"], ["vsCity", "Compared with city median"]]} />
+                   options={[["price", "Price per m²"], ["vsCity", "Versus city median"]]} />
       </div>
 
       <div className="grid cols-map">
@@ -101,13 +101,13 @@ export default function MarketMap() {
             <h2>Median asking price per m², {cities[city].label}</h2>
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={history} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-                <CartesianGrid stroke="#e8ecf0" vertical={false} />
-                <XAxis dataKey="snapshot_month" tickLine={false} axisLine={{ stroke: "#c3cbd5" }} minTickGap={24} />
+                <CartesianGrid stroke="#e9e3d6" vertical={false} />
+                <XAxis dataKey="snapshot_month" tickLine={false} axisLine={{ stroke: "#cfc7b6" }} minTickGap={24} />
                 <YAxis domain={["auto", "auto"]} tickLine={false} axisLine={false} width={52} tickFormatter={number} />
                 <Tooltip content={({ active, payload, label }) => active && payload?.length ? (
                   <TooltipBox title={label} rows={[["PLN per m²", number(payload[0].value)],
                                                     ["Index (Aug 2023 = 100)", payload[0].payload.price_index.toFixed(1)]]} />) : null} />
-                <Line type="monotone" dataKey="median_price_per_m2" stroke="#257de0" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+                <Line type="monotone" dataKey="median_price_per_m2" stroke="#0f7a5a" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
             <p className="small muted" style={{ marginBottom: 0 }}>

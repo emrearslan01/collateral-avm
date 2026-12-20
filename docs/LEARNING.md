@@ -1790,3 +1790,29 @@ Bir modeli, onu kurmamış insanlar kullanır. Model kartı onların soruların�
 4. **What would you do with three more months?** — Transaction data, a longer history with a downturn, regional shocks with default probabilities, and scheduled retraining triggered by the monitoring rule.
 5. **Which decision are you most proud of?** — The relative target. Prices rose up to 26% in 11 months; modelling the ratio to last month's city level kept the bias near zero on future months.
 6. **What went wrong during the project?** — A `.gitignore` rule hid my model code from git and CI was red for five steps. I now check CI after each push and test from a fresh clone.
+
+---
+
+## After step 16 — UI redesign
+
+### English
+
+The first version of the app was navy and white with top tabs. It was replaced by a quieter look; no calculation changed and the parity test is untouched.
+
+- **Layout:** a dark side rail with numbered pages instead of top tabs (it becomes a scrolling top bar on phones).
+- **Type:** a serif for page titles and big numbers (the valuation, KPIs), a sans-serif for everything you read or type. Section titles are small uppercase labels.
+- **Colour:** warm paper background, dark ink, **one** accent (green `#0f7a5a`). Rust `#b4532a` only means "lowers the value", ochre only marks a second line in a chart, warm grey is context. Status colours (green/amber/red dots) always come with words.
+- **Checked, not guessed:** the green/ochre pair was run through a colour-blindness check before use; the map ramp is one hue from light to dark.
+- **How it was done:** all colours live in CSS variables at the top of `app/src/styles.css`; chart colours in the page files were replaced one-for-one. The map tiles are greyed with a CSS filter so the hexagons carry the colour.
+- Three tables lost a column ("Listings"/"Loans") so they fit their card without sideways scrolling.
+
+### Türkçe
+
+Uygulamanın ilk sürümü lacivert-beyazdı ve üstte sekmeler vardı. Daha sakin bir görünümle değiştirildi; hiçbir hesap değişmedi, eşdeğerlik testi aynı.
+
+- **Yerleşim:** üst sekmeler yerine numaralı sayfalarıyla koyu bir yan menü (telefonda kaydırılabilir üst çubuğa dönüşür).
+- **Yazı:** sayfa başlıkları ve büyük sayılar (değerleme, KPI'lar) için serif, okunan ve yazılan her şey için sans-serif. Bölüm başlıkları küçük, büyük harfli etiketler.
+- **Renk:** sıcak kâğıt zemin, koyu mürekkep, **tek** vurgu rengi (yeşil `#0f7a5a`). Pas rengi yalnızca "değeri düşürür" demek, hardal yalnızca grafikteki ikinci çizgi, sıcak gri bağlam. Durum renkleri (yeşil/sarı/kırmızı nokta) her zaman yazıyla birlikte.
+- **Tahmin değil, kontrol:** yeşil/hardal çifti kullanılmadan önce renk körlüğü kontrolünden geçirildi; harita ölçeği açıktan koyuya tek renk.
+- **Nasıl yapıldı:** tüm renkler `app/src/styles.css` başındaki CSS değişkenlerinde; sayfa dosyalarındaki grafik renkleri bire bir değiştirildi. Harita altlığı CSS filtresiyle grileştirildi, rengi altıgenler taşıyor.
+- Üç tablodan birer sütun ("Listings"/"Loans") çıkarıldı; böylece yana kaydırmadan kartına sığıyorlar.

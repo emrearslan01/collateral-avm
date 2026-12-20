@@ -37,10 +37,10 @@ export default function StressTest() {
 
       <section className="card">
         <div className="grid cols-3">
-          <label className="field">House-price shock: <strong className="num" style={{ color: "#191919" }}>{shockPct}%</strong>
+          <label className="field">House-price shock: <strong className="num" style={{ color: "#1c1a17" }}>{shockPct}%</strong>
             <input type="range" min={-40} max={0} step={1} value={shockPct} onChange={(event) => setShockPct(Number(event.target.value))} />
           </label>
-          <label className="field">Negotiation discount (asking → sale price): <strong className="num" style={{ color: "#191919" }}>{discountPct}%</strong>
+          <label className="field">Negotiation discount (asking → sale price): <strong className="num" style={{ color: "#1c1a17" }}>{discountPct}%</strong>
             <input type="range" min={0} max={10} step={1} value={discountPct} onChange={(event) => setDiscountPct(Number(event.target.value))} />
           </label>
           <div className="field">Collateral value used
@@ -61,18 +61,18 @@ export default function StressTest() {
         <section className="card">
           <h2>Share of loans by LTV band</h2>
           <div className="legend" style={{ marginTop: 0 }}>
-            <span><i className="swatch" style={{ background: "#aab3bd" }} />Today</span>
-            <span><i className="swatch" style={{ background: "#257de0" }} />Scenario</span>
+            <span><i className="swatch" style={{ background: "#bdb5a6" }} />Today</span>
+            <span><i className="swatch" style={{ background: "#0f7a5a" }} />Scenario</span>
           </div>
           <ResponsiveContainer width="100%" height={270}>
             <BarChart data={buckets} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2} barCategoryGap="22%">
-              <CartesianGrid stroke="#e8ecf0" vertical={false} />
-              <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: "#c3cbd5" }} />
+              <CartesianGrid stroke="#e9e3d6" vertical={false} />
+              <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: "#cfc7b6" }} />
               <YAxis tickLine={false} axisLine={false} width={40} tickFormatter={(value) => `${value}%`} domain={[0, 100]} />
-              <Tooltip cursor={{ fill: "#f1f4f7" }} content={({ active, payload, label }) => active && payload?.length ? (
+              <Tooltip cursor={{ fill: "#f1ede3" }} content={({ active, payload, label }) => active && payload?.length ? (
                 <TooltipBox title={label} rows={payload.map((item) => [item.name, pct(item.value)])} />) : null} />
-              <Bar dataKey="Today" fill="#aab3bd" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-              <Bar dataKey="Scenario" fill="#257de0" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="Today" fill="#bdb5a6" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="Scenario" fill="#0f7a5a" radius={[4, 4, 0, 0]} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
           <p className="small muted" style={{ marginBottom: 0 }}>
@@ -85,11 +85,11 @@ export default function StressTest() {
           <h2>By city, in this scenario</h2>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>City</th><th>Loans</th><th>Exposure</th><th>LTV</th><th>Above 80%</th><th>Uncovered</th></tr></thead>
+              <thead><tr><th>City</th><th>Exposure</th><th>LTV</th><th>Above 80%</th><th>Uncovered</th></tr></thead>
               <tbody>
                 {byCity.map((row) => (
                   <tr key={row.city}>
-                    <td>{cities[row.city].label}</td><td>{number(row.loans)}</td><td>{plnMillions(row.exposure)}</td>
+                    <td>{cities[row.city].label}</td><td>{plnMillions(row.exposure)}</td>
                     <td>{pct(row.portfolioLtvPct)}</td><td>{pct(row.loansAbove80Pct)}</td><td>{plnMillions(row.shortfall)}</td>
                   </tr>
                 ))}
@@ -100,7 +100,7 @@ export default function StressTest() {
       </div>
 
       <section className="card section small muted">
-        <strong style={{ color: "#191919" }}>How to read this.</strong> Stressed value = model value × (1 − negotiation discount) × (1 + price shock).
+        <strong style={{ color: "#1c1a17" }}>How to read this.</strong> Stressed value = model value × (1 − negotiation discount) × (1 + price shock).
         LTV = outstanding balance ÷ stressed value. Uncovered amount = the part of the balance above the stressed value, summed over
         loans. The same shock is applied to every flat; a real stress test would vary it by region and add default probabilities.
         The cautious view uses each flat's 10% value instead of the median.
