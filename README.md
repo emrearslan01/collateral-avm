@@ -23,7 +23,8 @@ happens to the bank's loan-to-value risk if prices fall?
 | 11 | Mortgage book (real flats, synthetic loans) + stress test ([report](docs/stress_test.md), [notebook](notebooks/03_stress_test.ipynb)) | done |
 | 12 | Monitoring: PSI drift + monthly error + retrain rule ([report](docs/monitoring.md)) | done |
 | 13 | ONNX export (matches Python within 0.0001%) + JSON data for the web app | done |
-| 14–16 | Web app, deployment, docs | to do |
+| 14 | Web app (React + Vite, 6 screens); the model runs in the browser and matches Python for 20 test flats | done |
+| 15–16 | Deployment, docs | to do |
 
 ## Data
 
@@ -58,6 +59,11 @@ python -m src.monitoring.drift       # PSI + monthly error: docs/monitoring.md
 python -m src.models.export_onnx     # q10/q50/q90 -> app/public/models/*.onnx
 python -m src.export.app_data        # JSON lookup tables -> app/public/data/
 pytest -q
+
+cd app                               # the web app (needs Node 22)
+npm install
+npm test                             # browser model = Python model
+npm run dev                          # http://localhost:5173
 ```
 
 Learning notes for each step (English + Turkish) are in [docs/LEARNING.md](docs/LEARNING.md).
