@@ -622,3 +622,155 @@ train 2023-08…2024-03 (54.704), valid 2024-04 (6.309), test 2024-05 ve 06 (25.
   A: The model is used to value collateral that is not for sale. A feature that exists only for active listings cannot be supplied at prediction time, so training on it would make the model unusable.
 - Q: What does H3 give you that a postcode would not?
   A: Equal-sized cells everywhere, a clean parent–child hierarchy for fallback, and the same function in Python and JavaScript, so the browser app can compute the cell from a map click.
+
+## Step 6 — Validation design and the hedonic baseline
+
+### English
+
+**What we built**
+- `src/models/evaluate.py`: `compute_metrics()` — MAE, MAPE, MdAPE, PPE10, PPE20, bias, all on prices in PLN.
+- `src/models/common.py`: load the three splits, convert a predicted target back to PLN, MLflow set-up.
+- `src/models/train_baseline.py`: four runs logged to MLflow, a spatial cross-validation, and `docs/baseline_coefficients.md`.
+
+**Validation design**
+1. **Time split** (from step 5): train on 2023-08…2024-03, validate on 2024-04, test on 2024-05…06. The model is always judged on months after the ones it learned from — the bank's real situation.
+2. **No repeated properties:** validation/test listings whose `property_key` was seen earlier are excluded.
+3. **Spatial check:** inside the training period, whole districts (H3 resolution 7) are held out in 5 folds. This asks a different question: how good are we in an area with no training data?
+4. **The test set is used once per model,** to report. Tuning decisions use the validation month.
+
+**Results on the test months (25,099 listings)**
+
+| Run | MAPE | MdAPE | PPE10 | PPE20 | Bias |
+|---|---|---|---|---|---|
+| `naive_city_level` (area × city price level, no model) | 16.25% | 13.92% | 37.3% | 66.5% | +0.76% |
+| `hedonic_log_price` (regression on log price, no market level) | 13.34% | 11.63% | 43.4% | 77.1% | **−8.38%** |
+| `hedonic` (regression on the relative target) | 12.25% | 10.15% | 49.4% | 81.3% | +1.71% |
+| `hedonic_neighbourhood` (+ H3 neighbourhood level) | 11.18% | 9.14% | **53.9%** | 85.1% | +1.43% |
+
+What the table says:
+- **The drift problem is real.** The regression on log(price) values test flats 8.4% too low on average, because it only knows the price level of the training months. The relative target removes the bias (+1.7%) and adds 6 points of PPE10.
+- **The neighbourhood feature is worth 4.5 points of PPE10** even in a linear model.
+- **The baseline to beat is PPE10 = 53.9%.**
+- Train (53.9%), validation (54.3%) and test (53.9%) PPE10 are almost identical: a linear model with about 70 coefficients on 55,000 rows does not overfit.
+
+**Spatial cross-validation (unseen districts)**
+
+| Model | MAPE | PPE10 |
+|---|---|---|
+| `hedonic` | 12.80% | 48.3% |
+| `hedonic_neighbourhood` | 13.69% | 45.5% |
+
+In a district with no training listings the neighbourhood feature has nothing to say (it falls back to the city level), and the model that relies on it does *worse* than the plain one. Lesson for the bank: valuations in areas with few comparable listings deserve less trust — which is exactly what the prediction intervals in step 8 should express.
+
+**Reading the coefficients** (model `hedonic`, everything else equal)
+- Balcony +1.8%, elevator +4.1%, security +2.7%, parking +0.6%, storage room −1.1%, top floor −1.9%.
+- Condition: premium +5.0%, low −7.8% (vs unknown). Apartment building +7.9% vs block of flats.
+- Built in the 2010s/2020s: +16–17% vs the 1970s.
+- One km further from the centre: −3.5% in Kraków, −2.7% in Warsaw, positive in several smaller cities.
+
+Compare with the raw EDA gaps: elevator "+27%" shrinks to +4%, storage room "−14%" to −1%. That is confounding being removed.
+
+**Key code**
+
+```python
+# city-specific slope: the distance counts only in the column of the listing's own city
+for city in cities:
+    X[f"centre_km:{city}"] = rows["centre_distance_km"] * (rows["city"] == city)
+```
+
+```python
+# one 0/1 column per category value, except the reference value
+if value != REFERENCE[column]:
+    X[f"{column}={value}"] = (rows[column] == value).astype(int)
+```
+
+A reference category is left out because otherwise the dummy columns of a group always sum to 1 and duplicate the intercept (the "dummy variable trap"); coefficients are then read relative to the reference.
+
+**Why MLflow?** Every run stores its parameters and metrics in a local database (`mlflow.db`). `mlflow ui --backend-store-uri sqlite:///mlflow.db` shows a table of all runs, so results are comparable and nothing depends on my memory of "which version gave 54%".
+
+**Alternatives rejected**
+- *Random train/test split:* would mix future and past months; the −8.4% bias above would be invisible.
+- *K-fold CV over time:* with 11 months a single forward split is simpler and matches how the model is used.
+- *Ridge/Lasso:* with 55,000 rows and about 70 features, plain least squares is stable, and its coefficients are easier to defend.
+- *Building the design matrix with a scikit-learn pipeline:* fewer lines, but the hand-built matrix makes every column name and its meaning visible.
+
+### Türkçe
+
+**Ne yaptık**
+- `src/models/evaluate.py`: `compute_metrics()` — MAE, MAPE, MdAPE, PPE10, PPE20, bias; hepsi PLN fiyat üzerinden.
+- `src/models/common.py`: üç split'i yükler, tahmin edilen target'ı PLN'ye çevirir, MLflow ayarını yapar.
+- `src/models/train_baseline.py`: MLflow'a loglanan dört run, spatial cross-validation ve `docs/baseline_coefficients.md`.
+
+**Validation tasarımı**
+1. **Time split:** train 2023-08…2024-03, validation 2024-04, test 2024-05…06. Model her zaman öğrendiği aylardan sonraki aylarda değerlendirilir — bankanın gerçek durumu budur.
+2. **Tekrarlanan mülk yok:** `property_key` değeri daha önce görülmüş validation/test ilanları hariç tutulur.
+3. **Spatial check:** training dönemi içinde bütün semtler (H3 resolution 7) 5 fold halinde dışarıda bırakılır. Bu başka bir soruyu sorar: hiç training verisi olmayan bölgede ne kadar iyiyiz?
+4. **Test seti model başına bir kez,** raporlamak için kullanılır. Tuning kararları validation ayına göre verilir.
+
+**Test aylarındaki sonuçlar (25.099 ilan)**
+
+| Run | MAPE | PPE10 | Bias |
+|---|---|---|---|
+| `naive_city_level` (model yok) | %16,25 | %37,3 | +%0,76 |
+| `hedonic_log_price` | %13,34 | %43,4 | **−%8,38** |
+| `hedonic` (göreli target) | %12,25 | %49,4 | +%1,71 |
+| `hedonic_neighbourhood` | %11,18 | **%53,9** | +%1,43 |
+
+- **Drift sorunu gerçek.** log(price) üzerindeki regresyon test dairelerini ortalama %8,4 düşük değerliyor, çünkü sadece training aylarının fiyat seviyesini biliyor. Göreli target bias'ı yok ediyor ve PPE10'a 6 puan ekliyor.
+- **Neighbourhood feature'ı** lineer modelde bile 4,5 puan PPE10 kazandırıyor.
+- **Geçilecek baseline: PPE10 = %53,9.**
+- Train, validation ve test PPE10 neredeyse aynı: 55.000 satırda ~70 katsayılı lineer model overfit etmiyor.
+
+**Spatial cross-validation (görülmemiş semtler):** `hedonic` PPE10 %48,3; `hedonic_neighbourhood` %45,5. Training ilanı olmayan semtte neighbourhood feature'ının söyleyeceği bir şey yok (şehir seviyesine düşüyor) ve ona güvenen model düz modelden *daha kötü*. Banka için ders: karşılaştırılabilir ilanı az olan bölgelerdeki değerlemelere daha az güvenilmeli — 8. adımdaki prediction interval'ların ifade etmesi gereken tam olarak bu.
+
+**Katsayıları okumak** (`hedonic` modeli, diğer her şey sabitken)
+- Balkon +%1,8, asansör +%4,1, güvenlik +%2,7, otopark +%0,6, depo −%1,1, en üst kat −%1,9.
+- Condition: premium +%5,0, low −%7,8. Apartment building, block of flats'e göre +%7,9.
+- 2010'lar/2020'lerde yapılanlar 1970'lere göre +%16–17.
+- Merkezden bir km uzaklaşmak: Krakov'da −%3,5, Varşova'da −%2,7; bazı küçük şehirlerde pozitif.
+
+EDA'daki ham farklarla karşılaştır: asansör "+%27" → +%4, depo "−%14" → −%1. Confounding'in temizlenmesi budur.
+
+**Önemli kod**
+- Şehre özel eğim: `centre_km:<city>` kolonu sadece o şehirdeki ilanlar için mesafeyi taşır, diğerlerinde 0'dır.
+- Her kategori değeri için 0/1 kolon, *reference* değer hariç. Reference dışarıda bırakılmazsa dummy kolonların toplamı hep 1 olur ve intercept'i tekrarlar ("dummy variable trap"); katsayılar reference'a göre okunur.
+
+**Neden MLflow?** Her run parametrelerini ve metriklerini yerel bir veritabanına (`mlflow.db`) yazar. `mlflow ui --backend-store-uri sqlite:///mlflow.db` tüm run'ları tablo halinde gösterir; "hangi versiyon %54 vermişti" sorusu hafızaya kalmaz.
+
+**Reddedilen alternatifler**
+- *Random split:* gelecek ve geçmiş ayları karıştırır; yukarıdaki −%8,4 bias görünmez olurdu.
+- *Ridge/Lasso:* 55.000 satır ve ~70 feature ile düz least squares zaten stabil ve katsayıları savunmak daha kolay.
+- *scikit-learn pipeline ile design matrix:* daha az satır, ama elle kurulan matriste her kolonun adı ve anlamı görünür.
+
+### Glossary (EN → TR)
+
+| Term | Türkçe |
+|---|---|
+| Hedonic regression | Hedonik regresyon (fiyatı özelliklerin toplamı olarak modelleme) |
+| Baseline model | Referans (karşılaştırma) modeli |
+| Coefficient | Katsayı |
+| Reference category | Referans kategori |
+| Dummy variable | Kukla değişken (0/1) |
+| MAPE / MdAPE | Ortalama / medyan mutlak yüzde hata |
+| PPE10 | Gerçek fiyatın ±%10'u içindeki tahminlerin yüzdesi |
+| Bias | Sistematik sapma |
+| Overfitting | Aşırı öğrenme |
+| Spatial cross-validation | Mekânsal çapraz doğrulama |
+| Experiment tracking | Deney takibi |
+
+### Interview questions
+
+- Q: What is PPE10 and why do AVM people prefer it to RMSE?
+  A: The share of valuations within ±10% of the actual price. It is easy to explain to risk managers, it is not dominated by a few luxury flats, and lenders set acceptance thresholds on it.
+- Q: Your first regression was 8% too low on the test months. Why, and how did you fix it?
+  A: It predicted log(price) and had only seen the price level of earlier months, while the market kept rising. I changed the target to the price relative to last month's city level, so the model learns the stable part and the market level is supplied from fresh data. The bias dropped to under 2%.
+- Q: How do you interpret a coefficient of 0.018 on `has_balcony`?
+  A: With a log target, exp(0.018) − 1 ≈ 1.8%: holding the other features fixed, listings with a balcony ask about 1.8% more. It is an association in asking prices, not a proven causal effect.
+- Q: Why leave one category out when creating dummy variables?
+  A: Otherwise the dummies of a group sum to one in every row and are perfectly collinear with the intercept, so the coefficients are not uniquely defined. The omitted category becomes the reference.
+- Q: What did the spatial cross-validation teach you?
+  A: That the neighbourhood feature helps a lot where we have data and hurts slightly where we have none. So accuracy depends on local data density, and the uncertainty estimate must reflect it.
+- Q: Why keep a simple baseline at all if you will train LightGBM?
+  A: It is the model a validator can read line by line, it shows how much the complex model really adds, and if the complex model were only slightly better, the bank should prefer the simple one.
+- Q: How do you know the baseline does not overfit?
+  A: PPE10 is 53.9% on train, 54.3% on validation and 53.9% on test.

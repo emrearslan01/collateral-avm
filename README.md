@@ -15,7 +15,8 @@ happens to the bank's loan-to-value risk if prices fall?
 | 3 | Cleaning with logged removals and missing-value flags ([data quality report](docs/data_quality.md)) | done |
 | 4 | EDA notebook with written observations ([notebooks/01_eda.ipynb](notebooks/01_eda.ipynb)) | done |
 | 5 | Feature table: H3 cells, out-of-fold target encoding, city price level, time split | done |
-| 6–16 | Models, stress test, monitoring, web app, docs | to do |
+| 6 | Time-split validation + hedonic baseline: test PPE10 53.9% ([coefficients](docs/baseline_coefficients.md)) | done |
+| 7–16 | ML models, stress test, monitoring, web app, docs | to do |
 
 ## Data
 
@@ -39,6 +40,7 @@ python -m src.ingest.build_listings # combine + deduplicate -> data/interim/*.pa
 python -m src.clean.clean           # remove impossible rows, fill missing values
 python -m src.clean.quality_report  # docs/data_quality.md
 python -m src.features.build_features # data/processed/features.parquet
+python -m src.models.train_baseline  # hedonic regression, logged to MLflow
 pytest -q
 ```
 

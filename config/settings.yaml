@@ -75,3 +75,9 @@ features:
   # parent area. With `te_smoothing` listings the cell and the parent weigh the same.
   te_smoothing: 10
   te_folds: 5
+
+# ---- Modelling -------------------------------------------------------------
+paths_models: models          # trained model files (gitignored)
+mlflow:
+  tracking_uri: sqlite:///mlflow.db   # local database; view with: mlflow ui --backend-store-uri sqlite:///mlflow.db
+  experiment: collateral-avm

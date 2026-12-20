@@ -1,0 +1,56 @@
+"""Tests for the metric functions and the baseline's inputs."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.models.common import to_price
+from src.models.evaluate import compute_metrics
+
+
+def test_metrics_on_a_hand_made_example():
+    actual = [100, 100, 100, 100]
+    predicted = [105, 90, 130, 100]          # errors: +5 %, -10 %, +30 %, 0 %
+    m = compute_metrics(actual, predicted)
+    assert m["n"] == 4
+    assert m["mape_pct"] == pytest.approx(11.25)      # (5 + 10 + 30 + 0) / 4
+    assert m["mdape_pct"] == pytest.approx(7.5)       # median of 0, 5, 10, 30
+    assert m["ppe10_pct"] == pytest.approx(75.0)      # 3 of 4 within 10 %
+    assert m["ppe20_pct"] == pytest.approx(75.0)
+    assert m["bias_pct"] == pytest.approx(6.25)       # (5 - 10 + 30 + 0) / 4
+    assert m["mae_pln"] == pytest.approx(11.25)
+
+
+def test_perfect_predictions():
+    m = compute_metrics([200_000, 500_000], [200_000, 500_000])
+    assert m["mape_pct"] == 0 and m["ppe10_pct"] == 100 and m["bias_pct"] == 0
+
+
+def test_to_price_inverts_the_relative_target():
+    rows = pd.DataFrame({"baseline_price": [500_000.0, 800_000.0]})
+    prices = to_price([0.0, np.log(1.1)], rows)
+    assert prices == pytest.approx([500_000.0, 880_000.0])
+
+
+def test_design_matrix_leaves_out_reference_categories():
+    from src.models.train_baseline import REFERENCE, design_matrix
+
+    rows = pd.DataFrame({
+        "area_m2": [50.0, 60.0], "rooms": [2, 3], "floor_ratio": [0.5, 1.0], "floor_count": [4, 4],
+        "poi_count": [10, 20], "centre_distance_km": [2.0, 5.0], "te_h3_res8": [0.1, -0.1],
+        "city": ["warszawa", "krakow"], "building_type": ["blockOfFlats", "tenement"],
+        "building_material": ["brick", "brick"], "condition": ["unknown", "low"],
+        "ownership": ["condominium", "condominium"], "build_decade": ["1970s", "2010s"],
+        **{c: [0.5, 0.5] for c in ["school_distance_km", "clinic_distance_km", "post_office_distance_km",
+                                   "kindergarten_distance_km", "restaurant_distance_km",
+                                   "college_distance_km", "pharmacy_distance_km"]},
+        **{c: [True, False] for c in ["is_top_floor", "is_lowest_floor", "has_parking", "has_balcony",
+                                      "has_elevator", "has_security", "has_storage", "was_missing_floor",
+                                      "was_missing_build_year", "was_missing_has_elevator"]},
+    })
+    X = design_matrix(rows, with_neighbourhood=True)
+    for column, reference in REFERENCE.items():
+        assert f"{column}={reference}" not in X.columns
+    assert "city=krakow" in X.columns and "te_h3_res8" in X.columns
+    # city-specific slope: the distance appears only in the row of that city
+    assert X["centre_km:krakow"].tolist() == [0.0, 5.0]
+    assert X.isna().sum().sum() == 0
