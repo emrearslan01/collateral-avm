@@ -80,3 +80,39 @@ def test_category_values_cover_the_configured_cities():
     from src.models.common import CATEGORY_VALUES
 
     assert sorted(CATEGORY_VALUES["city"]) == sorted(load_settings()["cities"])
+
+
+def test_interval_metrics_on_a_hand_made_example():
+    from src.models.evaluate import interval_metrics
+
+    actual = [100, 100, 100, 100, 100]
+    lower = [90, 90, 101, 90, 50]        # third flat: actual below the interval
+    upper = [110, 99, 120, 110, 150]     # second flat: actual above the interval
+    m = interval_metrics(actual, lower, upper, median_price=[100] * 5)
+    assert m["coverage_pct"] == pytest.approx(60.0)
+    assert m["below_lower_pct"] == pytest.approx(20.0)
+    assert m["above_upper_pct"] == pytest.approx(20.0)
+    assert m["avg_width_pct"] == pytest.approx((20 + 9 + 19 + 20 + 100) / 5)
+
+
+def test_calibration_delta_gives_the_target_coverage():
+    from src.models.train_quantile import calibration_delta
+
+    rng = np.random.default_rng(42)
+    y = rng.normal(0, 1, 5000)
+    lower, upper = np.full(5000, -0.5), np.full(5000, 0.5)     # far too narrow: covers ~38 %
+    assert np.mean((y >= lower) & (y <= upper)) < 0.45
+
+    delta = calibration_delta(y, lower, upper, coverage=0.80)
+    assert delta > 0                                           # must widen
+    covered = np.mean((y >= lower - delta) & (y <= upper + delta))
+    assert covered == pytest.approx(0.80, abs=0.005)
+
+
+def test_calibration_delta_can_narrow_a_too_wide_interval():
+    from src.models.train_quantile import calibration_delta
+
+    rng = np.random.default_rng(42)
+    y = rng.normal(0, 1, 5000)
+    delta = calibration_delta(y, np.full(5000, -5.0), np.full(5000, 5.0), coverage=0.80)
+    assert delta < 0
