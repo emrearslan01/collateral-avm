@@ -24,7 +24,8 @@ happens to the bank's loan-to-value risk if prices fall?
 | 12 | Monitoring: PSI drift + monthly error + retrain rule ([report](docs/monitoring.md)) | done |
 | 13 | ONNX export (matches Python within 0.0001%) + JSON data for the web app | done |
 | 14 | Web app (React + Vite, 6 screens); the model runs in the browser and matches Python for 20 test flats | done |
-| 15–16 | Deployment, docs | to do |
+| 15 | GitHub Actions: tests (Python + JavaScript) and deployment to GitHub Pages | done |
+| 16 | Final README, model card, architecture | to do |
 
 ## Data
 
