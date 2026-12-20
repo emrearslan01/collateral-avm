@@ -21,7 +21,8 @@ happens to the bank's loan-to-value risk if prices fall?
 | 9 | Evaluation and error analysis ([model results](docs/model_results.md), [notebook](notebooks/02_model_comparison.ipynb)) | done |
 | 10 | SHAP explanations, global and per flat ([explainability](docs/explainability.md)) | done |
 | 11 | Mortgage book (real flats, synthetic loans) + stress test ([report](docs/stress_test.md), [notebook](notebooks/03_stress_test.ipynb)) | done |
-| 12–16 | Monitoring, web app, docs | to do |
+| 12 | Monitoring: PSI drift + monthly error + retrain rule ([report](docs/monitoring.md)) | done |
+| 13–16 | ONNX export, web app, docs | to do |
 
 ## Data
 
@@ -52,6 +53,7 @@ python -m src.models.evaluate        # docs/model_results.md + charts
 python -m src.models.explain         # SHAP: docs/explainability.md + charts
 python -m src.portfolio.build_mortgage_book  # 5,000 synthetic loans on real flats
 python -m src.portfolio.stress_test  # docs/stress_test.md
+python -m src.monitoring.drift       # PSI + monthly error: docs/monitoring.md
 pytest -q
 ```
 
