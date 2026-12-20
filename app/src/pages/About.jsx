@@ -41,6 +41,24 @@ export default function About() {
       </div>
 
       <section className="card section">
+        <h2>Architecture</h2>
+        <div className="flow">
+          {[["Kaggle CSVs", "11 monthly snapshots"], ["DuckDB SQL", "combine, deduplicate"], ["Clean + features", "H3, target encoding"],
+            ["LightGBM", "q10 / q50 / q90"], ["ONNX + JSON", "exported files"], ["This app", "runs in the browser"]].map(([title, note], i) => (
+            <div className="flow-step" key={title}>
+              <div className="flow-box"><strong>{title}</strong><span>{note}</span></div>
+              {i < 5 && <span className="flow-arrow" aria-hidden="true">→</span>}
+            </div>
+          ))}
+        </div>
+        <p className="small muted" style={{ margin: "12px 0 0" }}>
+          A Python pipeline produces files; a static site reads them. No server, no database.
+          Full diagrams: <a href={`${REPO}/blob/main/docs/architecture.md`}>docs/architecture.md</a> ·
+          Model card: <a href={`${REPO}/blob/main/docs/model_card.md`}>docs/model_card.md</a>
+        </p>
+      </section>
+
+      <section className="card section">
         <h2>Results on unseen months ({number(data.metrics.test_listings)} listings)</h2>
         <div className="table-wrap">
           <table>
