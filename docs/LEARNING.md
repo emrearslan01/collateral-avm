@@ -1656,3 +1656,65 @@ TreeSHAP ONNX içinde çalışmaz. Bunun yerine uygulama daireyi tek çağrıda 
 4. **Why is your in-app explanation not SHAP, and is that a problem?** — SHAP needs the tree structure and is not available in ONNX. The what-if comparison answers a simpler question ("versus the typical flat") and says so; exact SHAP is precomputed for examples.
 5. **How does the stress slider react instantly for 5,000 loans?** — The loan book is 5,000 rows of four numbers; one pass through it is well under a millisecond, so it is simply recomputed on every move.
 6. **What did you do for accessibility?** — Text labels beside every status colour, tables next to charts, keyboard-focus outlines, form labels, and a layout that works at phone width.
+
+---
+
+## Step 15 — Tests and deployment with GitHub Actions
+
+### English
+
+**What we built**
+- `.github/workflows/tests.yml` (from step 1, extended in step 14): on every push, two jobs — `pytest` (Python 3.12) and `web-app` (Node 22: `npm ci`, `npm test`, `npm run build`).
+- `.github/workflows/deploy.yml`: on every push to `main`, build the app and publish `app/dist` to GitHub Pages.
+
+**How the deploy works**
+1. `build` job: install, **test**, build. If the browser model stops matching Python, nothing is published.
+2. `actions/upload-pages-artifact` packs `app/dist`.
+3. `deploy` job: `actions/deploy-pages` publishes it. It needs the permissions `pages: write` and `id-token: write`; everything else is read-only (least privilege).
+4. `concurrency: pages` — if two pushes come close together, only the newest is deployed.
+
+**One manual step (cannot be done from code):** in the repository, *Settings → Pages → Source: GitHub Actions*. Until then the `deploy` job is skipped, not failed (`if: github.event.repository.has_pages`). Note: for a **private** repository GitHub Pages needs a paid plan; for a public repository it is free.
+
+**Why the pipeline does not retrain the model in CI**
+The data is not in git and training takes minutes and a download. CI only checks code (with small fake data) and ships the already exported model files. Retraining is a deliberate, manual act; its result (ONNX + JSON) is committed and reviewed like code.
+
+**A lesson from this project:** from step 6 to step 10 the CI was red and nobody looked — a `.gitignore` rule (`models/`) silently excluded `src/models/`. Everything passed locally because the files existed on disk. Fix: the rule became `/models/`. Habit: after every push, look at the result; and test from a fresh clone before calling something done.
+
+### Türkçe
+
+**Ne yaptık**
+- `.github/workflows/tests.yml` (adım 1'den, adım 14'te genişletildi): her push'ta iki iş — `pytest` (Python 3.12) ve `web-app` (Node 22: `npm ci`, `npm test`, `npm run build`).
+- `.github/workflows/deploy.yml`: `main`'e her push'ta uygulamayı derler ve `app/dist` klasörünü GitHub Pages'e yayınlar.
+
+**Yayın nasıl çalışır**
+1. `build` işi: kur, **test et**, derle. Tarayıcı modeli Python ile uyuşmazsa hiçbir şey yayınlanmaz.
+2. `actions/upload-pages-artifact`, `app/dist` klasörünü paketler.
+3. `deploy` işi: `actions/deploy-pages` yayınlar. `pages: write` ve `id-token: write` izinlerine ihtiyaç duyar; geri kalan her şey salt okunur (en az yetki ilkesi).
+4. `concurrency: pages` — iki push art arda gelirse yalnızca en yenisi yayınlanır.
+
+**Elle yapılacak tek adım (koddan yapılamaz):** depoda *Settings → Pages → Source: GitHub Actions*. O zamana kadar `deploy` işi başarısız olmaz, atlanır. Not: **private** depoda GitHub Pages ücretli plan ister; public depoda ücretsizdir.
+
+**CI neden modeli yeniden eğitmiyor**
+Veri git'te değil; eğitim dakikalar sürer ve indirme gerektirir. CI yalnızca kodu (küçük sahte veriyle) kontrol eder ve önceden dışa aktarılmış model dosyalarını yayınlar. Yeniden eğitim bilinçli, elle yapılan bir iştir; sonucu (ONNX + JSON) kod gibi commit edilir ve incelenir.
+
+**Bu projeden bir ders:** adım 6'dan 10'a kadar CI kırmızıydı ve kimse bakmadı — bir `.gitignore` kuralı (`models/`) `src/models/` klasörünü sessizce dışarıda bıraktı. Dosyalar diskte olduğu için yerelde her şey geçiyordu. Düzeltme: kural `/models/` oldu. Alışkanlık: her push'tan sonra sonuca bak; "bitti" demeden önce temiz bir klondan test et.
+
+### Glossary (EN → TR)
+
+| English | Türkçe | Short meaning |
+|---|---|---|
+| CI (continuous integration) | sürekli entegrasyon | Tests run automatically on every push |
+| CD (continuous deployment) | sürekli dağıtım | The new version is published automatically |
+| workflow | iş akışı | A YAML file that describes the automated steps |
+| job / step | iş / adım | A workflow has jobs; a job has steps |
+| artifact | çıktı paketi | Files a job hands over (here: the built site) |
+| least privilege | en az yetki | Give only the permissions that are needed |
+| build | derleme | Turning source code into files ready to serve |
+| fresh clone | temiz klon | A new copy of the repository with only committed files |
+
+### Interview questions
+
+1. **What happens when you push to main?** — Two test jobs run (pytest, and Vitest + build). In parallel the deploy workflow tests and builds the app and, if that passes, publishes it to GitHub Pages.
+2. **Why test again in the deploy workflow?** — So a failing parity test blocks the publish. A wrong valuation online is worse than an old version online.
+3. **Why is the trained model in git and not built in CI?** — CI has no data and should be fast and repeatable. The exported files are small, and a model change shows up as a reviewed commit.
+4. **Tell me about a bug your CI caught — or missed.** — A `.gitignore` rule hid a source folder; CI was red for five steps while local tests were green. I fixed the rule, verified with a fresh clone, and now check the run after each push.
