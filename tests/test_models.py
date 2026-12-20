@@ -116,3 +116,20 @@ def test_calibration_delta_can_narrow_a_too_wide_interval():
     y = rng.normal(0, 1, 5000)
     delta = calibration_delta(y, np.full(5000, -5.0), np.full(5000, 5.0), coverage=0.80)
     assert delta < 0
+
+
+def test_shap_one_hot_columns_are_combined_and_groups_cover_every_feature():
+    from src.features.build_features import BOOLEAN_FEATURES, CATEGORICAL_FEATURES, NUMERIC_FEATURES
+    from src.models.explain import GROUPS, combine_groups, combine_one_hot
+
+    values = pd.DataFrame({"area_m2": [0.10, -0.20], "city=krakow": [0.03, 0.00],
+                           "city=radom": [0.01, -0.05], "has_balcony": [0.02, 0.02]})
+    by_feature = combine_one_hot(values)
+    assert sorted(by_feature.columns) == ["area_m2", "city", "has_balcony"]
+    assert by_feature["city"].tolist() == pytest.approx([0.04, -0.05])
+    # the total contribution per flat is unchanged
+    assert by_feature.sum(axis=1).tolist() == pytest.approx(values.sum(axis=1).tolist())
+
+    # every model feature belongs to exactly one group
+    grouped = [feature for columns in GROUPS.values() for feature in columns]
+    assert sorted(grouped) == sorted(NUMERIC_FEATURES + BOOLEAN_FEATURES + CATEGORICAL_FEATURES)

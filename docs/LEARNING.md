@@ -1135,3 +1135,121 @@ Model sadece ilandaki özellikleri görür. Özellikleri aynı ama iç tasarım�
   A: I grouped test flats by interval width. The median error grows steadily from 5.5% in the narrowest tenth to 11.7% in the widest, so a wide interval really flags a hard valuation.
 - Q: Why are small cities not much worse than Warsaw?
   A: The target is relative to each city's own price level, and neighbourhood encodings fall back to district and city averages, so a city with few listings still gets a sensible level.
+
+## Step 10 — Explainability with SHAP
+
+### English
+
+**What we built**
+`src/models/explain.py` explains the median (q50) LightGBM model on 5,000 test listings and writes:
+- `docs/explainability.md` with global importance, dependence plots and three example flats,
+- three charts in `docs/img/`,
+- `data/processed/shap_examples.json`: global importance and 20 per-flat explanations for the app.
+
+**What SHAP does**
+For one flat, SHAP splits the prediction into a sum:
+
+```
+prediction = base value + contribution(area) + contribution(neighbourhood) + ...
+```
+
+The base value is the model's average prediction. Each contribution says how much that feature moved *this* flat's valuation. The values come from game theory (Shapley values): a feature's contribution is its average effect over all orders in which features could be "revealed" to the model. For tree models `TreeExplainer` computes them exactly and fast.
+
+Because our target is a log ratio, contributions convert to percentages: `exp(0.05) − 1 ≈ +5%`.
+
+The script checks the defining property on every row: base value + all contributions = the model's prediction (maximum difference 9e-15).
+
+**What the model relies on** (average size of the effect on the price)
+
+| Group | Effect | | Feature | Effect |
+|---|---|---|---|---|
+| Location | 8.6% | | Building age | 5.6% |
+| Building | 6.9% | | Neighbourhood price level | 5.1% |
+| Size | 5.6% | | Area | 4.0% |
+| Condition and amenities | 2.7% | | City rental yield | 2.3% |
+| Surroundings | 2.1% | | Condition | 1.7% |
+| Floor | 0.6% | | Distance to centre | 1.6% |
+
+**What the dependence plots show**
+- *Neighbourhood price level:* almost a straight line from −15% to +25% — the target encoding from step 5 works as intended.
+- *Area:* small flats are worth up to 20% more per m² than the typical flat, large ones 5–15% less.
+- *Building age:* new buildings (under 15 years) +5 to +15%; from about 25 years on, a flat −5%. This is the non-linear age effect seen in the EDA, learned without decade buckets.
+- *Distance to centre:* a gentle slope from about +3% to −6%.
+
+**One-hot columns are added up**
+The model has 15 `city=...` columns. Their SHAP values are summed into one "City" value. This is valid because SHAP values are additive. A test checks that the total per flat is unchanged and that every model feature belongs to exactly one display group.
+
+**A caution about correlated features**
+City rental yield ranks fourth, but it has one value per city and month, so the model partly uses it as a label for "which city, which month". SHAP tells us what *the model* uses, not what causes prices. With correlated features the credit is shared between them in ways that are not unique.
+
+**How the app will explain a valuation**
+TreeSHAP cannot run inside ONNX in the browser. The app therefore shows (1) these exact SHAP results for example flats and the global ranking, and (2) for a user's own flat a *what-if* chart: each group of inputs is replaced by typical values and the model is run again; the change in price is that group's effect. It answers the same question with a method that needs only the model itself.
+
+**Alternatives rejected**
+- *LightGBM's built-in feature importance (split counts or gain):* global only, no direction, and biased towards features with many possible split points.
+- *Permutation importance:* also global only.
+- *LIME:* local, but based on random sampling and a surrogate model; results change from run to run. TreeSHAP is exact for trees.
+- *Coefficients of the linear baseline:* fine for the baseline (step 6), but they do not describe the model that is actually used.
+
+### Türkçe
+
+**Ne yaptık**
+`src/models/explain.py`, medyan (q50) LightGBM modelini 5.000 test ilanı üzerinde açıklar ve şunları yazar: `docs/explainability.md` (global importance, dependence plot'lar, üç örnek daire), `docs/img/` içine üç grafik ve app için `data/processed/shap_examples.json` (global importance + 20 daire bazlı açıklama).
+
+**SHAP ne yapar**
+Tek bir daire için tahmini bir toplama böler: `tahmin = base value + katkı(alan) + katkı(mahalle) + ...`. Base value modelin ortalama tahminidir. Her katkı, o feature'ın *bu* dairenin değerlemesini ne kadar oynattığını söyler. Değerler oyun teorisinden gelir (Shapley value): bir feature'ın katkısı, feature'ların modele "açılabileceği" tüm sıralar üzerindeki ortalama etkisidir. Tree modelleri için `TreeExplainer` bunu tam ve hızlı hesaplar.
+
+Target log oranı olduğu için katkılar yüzdeye çevrilir: `exp(0,05) − 1 ≈ +%5`.
+
+Script her satırda tanımlayıcı özelliği kontrol eder: base value + tüm katkılar = model tahmini.
+
+**Model neye dayanıyor** (fiyat üzerindeki ortalama etki büyüklüğü)
+Location %8,6 · Building %6,9 · Size %5,6 · Condition and amenities %2,7 · Surroundings %2,1 · Floor %0,6. Feature bazında: building age %5,6, neighbourhood price level %5,1, area %4,0.
+
+**Dependence plot'lar ne gösteriyor**
+- *Neighbourhood price level:* −%15'ten +%25'e neredeyse düz bir çizgi — 5. adımdaki target encoding tasarlandığı gibi çalışıyor.
+- *Area:* küçük daireler tipik daireye göre m² başına %20'ye kadar daha değerli, büyükler %5–15 daha az.
+- *Building age:* yeni binalar (15 yaş altı) +%5 ile +%15; yaklaşık 25 yaştan sonra sabit −%5. EDA'da görülen doğrusal olmayan yaş etkisi, decade bucket'ları olmadan öğrenilmiş.
+- *Distance to centre:* yaklaşık +%3'ten −%6'ya hafif bir eğim.
+
+**One-hot kolonlar toplanır**
+Modelde 15 adet `city=...` kolonu var. SHAP değerleri tek bir "City" değerinde toplanır. SHAP değerleri additive olduğu için bu geçerlidir; bir test daire başına toplamın değişmediğini ve her model feature'ının tam bir gruba ait olduğunu kontrol eder.
+
+**Korelasyonlu feature'lar hakkında uyarı**
+City rental yield dördüncü sırada, ama şehir ve ay başına tek değeri var; model onu kısmen "hangi şehir, hangi ay" etiketi olarak kullanıyor. SHAP bize fiyatlara neyin *sebep olduğunu* değil, *modelin* neyi kullandığını söyler.
+
+**App bir değerlemeyi nasıl açıklayacak**
+TreeSHAP browser'da ONNX içinde çalışamaz. App bu yüzden (1) örnek daireler için bu gerçek SHAP sonuçlarını ve global sıralamayı, (2) kullanıcının kendi dairesi için bir *what-if* grafiği gösterecek: her girdi grubu tipik değerlerle değiştirilip model yeniden çalıştırılır; fiyattaki değişim o grubun etkisidir.
+
+**Reddedilen alternatifler**
+- *LightGBM'in kendi feature importance'ı:* sadece global, yön bilgisi yok.
+- *Permutation importance:* yine sadece global.
+- *LIME:* local, ama rastgele örneklemeye dayanır; sonuçlar çalıştırmadan çalıştırmaya değişir. TreeSHAP tree'ler için tamdır.
+
+### Glossary (EN → TR)
+
+| Term | Türkçe |
+|---|---|
+| Explainability / interpretability | Açıklanabilirlik / yorumlanabilirlik |
+| Shapley value | Shapley değeri (oyun teorisinden adil pay) |
+| Contribution | Katkı |
+| Base value | Temel değer (ortalama tahmin) |
+| Global vs local explanation | Model geneli / tek tahmin açıklaması |
+| Dependence plot | Bağımlılık grafiği |
+| Additivity | Toplanabilirlik |
+| What-if analysis | Senaryo ("öyle olsaydı") analizi |
+
+### Interview questions
+
+- Q: What is a SHAP value?
+  A: The contribution of one feature to one prediction, such that the model's average prediction plus all contributions equals the prediction. It is the feature's average marginal effect over all possible orders of adding features.
+- Q: Why is explainability needed for a collateral model?
+  A: A bank must be able to justify a valuation to a customer, an auditor and the supervisor, and model validators need to see that the model relies on sensible drivers (location, size, age) and not on artefacts.
+- Q: Does a large SHAP value mean the feature causes higher prices?
+  A: No. SHAP describes the model, not the world. Correlated features share credit; here the city rental yield partly stands in for city and month.
+- Q: How did you handle one-hot encoded categories in SHAP?
+  A: I summed the SHAP values of all columns of the same original feature. Additivity makes this exact, and a test checks that totals do not change.
+- Q: How do you know your SHAP values are right?
+  A: The script asserts that base value plus contributions reproduces the model output for all 5,000 explained rows, to within 1e-4.
+- Q: What did SHAP confirm from the EDA?
+  A: The non-linear age effect (new buildings +5 to +15%, older ones a flat −5%), the premium per m² for small flats, and the strong, almost linear effect of the neighbourhood price level.

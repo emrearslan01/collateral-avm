@@ -19,3 +19,5 @@ joblib==1.6.0
 # step 7: gradient boosting and hyper-parameter search
 lightgbm==4.7.0
 optuna==5.1.0
+# step 10: explainability
+shap==0.54.1
