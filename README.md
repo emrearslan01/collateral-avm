@@ -18,7 +18,8 @@ happens to the bank's loan-to-value risk if prices fall?
 | 6 | Time-split validation + hedonic baseline: test PPE10 53.9% ([coefficients](docs/baseline_coefficients.md)) | done |
 | 7 | Random Forest + LightGBM (Optuna): test PPE10 62.0% vs 53.9% baseline | done |
 | 8 | Quantile LightGBM, calibrated 80% interval: test coverage 80.0% | done |
-| 9–16 | Evaluation, explainability, stress test, monitoring, web app, docs | to do |
+| 9 | Evaluation and error analysis ([model results](docs/model_results.md), [notebook](notebooks/02_model_comparison.ipynb)) | done |
+| 10–16 | Explainability, stress test, monitoring, web app, docs | to do |
 
 ## Data
 
@@ -45,6 +46,7 @@ python -m src.features.build_features # data/processed/features.parquet
 python -m src.models.train_baseline  # hedonic regression, logged to MLflow
 python -m src.models.train_ml        # Random Forest + LightGBM with Optuna (about 5 minutes)
 python -m src.models.train_quantile  # q10 / q50 / q90 models and interval calibration
+python -m src.models.evaluate        # docs/model_results.md + charts
 pytest -q
 ```
 
