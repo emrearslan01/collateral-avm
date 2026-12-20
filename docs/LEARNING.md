@@ -230,3 +230,124 @@ months_listed < date_diff('month', first, last) + 1 AS has_listing_gap
   A: About 11% of listings cut their asking price, with a median cut of about 4%. That supports applying a negotiation discount when using asking prices as collateral values.
 - Q: Why DuckDB?
   A: It runs SQL inside the Python process with no server, reads CSV and Parquet directly, and is fast enough for millions of rows on a laptop. The SQL files would run with small changes on a real warehouse.
+
+## Step 3 — Data quality report and cleaning
+
+### English
+
+**What we built**
+- `src/clean/clean.py` with three small functions:
+  1. `standardise()` — renames the raw camelCase columns to snake_case with units (`squareMeters` → `area_m2`) and adds `price_per_m2`.
+  2. `removal_reason()` — returns, for each row, *why* it must be removed (or nothing). 1,858 of 92,967 listings (2.0%) were removed.
+  3. `impute()` — fills missing values and adds `was_missing_*` flags.
+- `src/clean/quality_report.py` — runs the same checks before and after cleaning and writes `docs/data_quality.md`.
+- Outputs: `data/interim/listings_clean.parquet` (91,109 rows, no missing values) and `data/interim/removed_rows.csv` (every removed row with its reason).
+
+**Why this design**
+- *Reasons, not silent drops.* `df = df[df.area > 12]` loses the information of what was removed. Here every rule writes a text reason, the removed rows are saved, and the test checks `kept + removed = input`. A model validator at a bank will ask "what did you exclude and why?" — the CSV is the answer.
+- *City-specific price bands.* 9,000 PLN/m² is cheap in Warsaw and far too expensive in Radom. One national threshold would cut real flats in one city and keep errors in another, so the 1st–99th percentile is computed per city.
+- *Missing categories become `unknown`.* `condition` is missing for 75% of listings. Guessing "premium" or "low" would invent data. Missing is also informative: a seller with a renovated flat is more likely to say so.
+- *Numeric gaps: group median + flag.* `build_year` (17% missing) is filled with the median of the same city and building type, and `was_missing_build_year = True` tells the model that this value is an estimate. Median, not mean, because it is not pulled by a few very old or very tall buildings.
+- *Elevator from building height.* In the data 87% of buildings with more than 4 floors have an elevator and 76% of lower ones do not, so a missing value follows that rule.
+- *Order matters:* removal rules run on the original values first; imputation comes after, so an imputed value can never cause a removal.
+
+**Differences from PLAN.md**
+- The source already filtered area (25–150 m²) and build year (1850–2024), so those rules removed nothing. They stay as a safety net for new data.
+- The plan suggested imputing by city + building type + decade. The decade is derived from `build_year`, which is itself one of the missing columns, so the groups are city + building type (and city + number of floors for `floor`).
+- New rule: `ownership = udział` (a share in a property, 7 listings) is removed because it is not a whole flat.
+- The yes/no amenity columns are now typed as BOOLEAN in `sql/10_combine_snapshots.sql`.
+
+**Key code**
+
+```python
+def mark(mask, text):
+    reason[mask & reason.isna()] = text      # first matching rule wins
+
+mark(df["floor"] > df["floor_count"], "floor above number of floors")
+```
+
+A comparison with a missing value is `False` in pandas, so a row with an unknown floor is never removed by the floor rule.
+
+```python
+group_median = df.groupby(["city", "building_type"])["build_year"].transform("median")
+df["build_year"] = df["build_year"].fillna(group_median).fillna(city_median)
+```
+
+`transform` returns one value per row (the median of that row's group), so it lines up with the column and can be used directly in `fillna`.
+
+**A known limitation**
+The percentile bands and medians are computed on all months, including the months later used for testing. This is a small look-ahead, but it only touches outlier limits and feature gaps, not the target of individual rows. In production the bands and medians would be frozen at training time.
+
+**Alternatives rejected**
+- *Dropping rows with missing values:* would lose 75%+ of the data because of `condition` alone.
+- *Model-based imputation (e.g. KNN):* more accurate in theory, but hard to explain and to reproduce in the browser app. LightGBM can also use the flags directly.
+- *IQR or z-score outlier rules:* price per m² is skewed, so symmetric rules cut the expensive tail too hard. Percentiles make no assumption about the shape.
+
+### Türkçe
+
+**Ne yaptık**
+- `src/clean/clean.py` üç küçük fonksiyondan oluşuyor:
+  1. `standardise()` — raw camelCase kolonları birimli snake_case isimlere çevirir (`squareMeters` → `area_m2`) ve `price_per_m2` ekler.
+  2. `removal_reason()` — her satır için *neden* silinmesi gerektiğini döndürür (ya da boş). 92.967 ilanın 1.858'i (%2,0) silindi.
+  3. `impute()` — missing value'ları doldurur ve `was_missing_*` flag'lerini ekler.
+- `src/clean/quality_report.py` — aynı kontrolleri cleaning öncesi ve sonrası çalıştırır, `docs/data_quality.md` dosyasını yazar.
+- Çıktılar: `data/interim/listings_clean.parquet` (91.109 satır, missing value yok) ve `data/interim/removed_rows.csv` (silinen her satır ve sebebi).
+
+**Neden bu tasarım**
+- *Sessiz silme yok, sebep var.* `df = df[df.area > 12]` neyin silindiği bilgisini kaybeder. Burada her kural bir metin sebep yazar, silinen satırlar saklanır ve test `kept + removed = input` eşitliğini kontrol eder. Bankadaki model validator "neyi neden çıkardınız?" diye sorar — cevap o CSV'dir.
+- *Şehre özel fiyat bantları.* 9.000 PLN/m² Varşova'da ucuz, Radom'da aşırı pahalıdır. Tek bir ülke eşiği bir şehirde gerçek daireleri keser, diğerinde hataları bırakır; bu yüzden 1.–99. percentile şehir bazında hesaplanır.
+- *Missing kategoriler `unknown` olur.* `condition` ilanların %75'inde boş. "premium" ya da "low" diye tahmin etmek veri uydurmak olurdu. Ayrıca boş olması da bilgi taşır: dairesi yenilenmiş olan satıcı bunu yazmaya daha yatkındır.
+- *Sayısal boşluklar: group median + flag.* `build_year` (%17 missing) aynı şehir ve bina tipinin median'ı ile doldurulur; `was_missing_build_year = True` modele bu değerin tahmin olduğunu söyler. Mean değil median, çünkü birkaç çok eski ya da çok yüksek bina median'ı kaydırmaz.
+- *Asansör bina yüksekliğinden.* Veride 4 kattan yüksek binaların %87'sinde asansör var, alçak binaların %76'sında yok; missing value bu kuralı izler.
+- *Sıra önemli:* silme kuralları önce orijinal değerler üzerinde çalışır, imputation sonra gelir; böylece doldurulmuş bir değer asla silmeye sebep olamaz.
+
+**PLAN.md'den farklar**
+- Kaynak, alanı (25–150 m²) ve yapım yılını (1850–2024) zaten filtrelemiş; bu kurallar hiçbir şey silmedi. Yeni veri için güvenlik ağı olarak duruyorlar.
+- Plan, city + building type + decade ile imputation öneriyordu. Decade `build_year`'dan türetilir, o da eksik kolonlardan biri; bu yüzden gruplar city + building type (`floor` için city + kat sayısı).
+- Yeni kural: `ownership = udział` (bir mülkte hisse, 7 ilan) tam bir daire olmadığı için silinir.
+- yes/no amenity kolonları artık `sql/10_combine_snapshots.sql` içinde BOOLEAN.
+
+**Önemli kod**
+- `mark(mask, text)`: bir satıra sadece henüz sebebi yoksa sebep yazar — ilk eşleşen kural kazanır.
+- pandas'ta missing value ile karşılaştırma `False` döner; katı bilinmeyen bir satır kat kuralı yüzünden silinmez.
+- `groupby(...).transform("median")` her satır için kendi grubunun median'ını döndürür; bu yüzden doğrudan `fillna` içinde kullanılabilir.
+
+**Bilinen bir kısıt**
+Percentile bantları ve median'lar, sonradan test için kullanılacak aylar dahil tüm aylardan hesaplanıyor. Bu küçük bir look-ahead; ama sadece outlier sınırlarını ve feature boşluklarını etkiliyor, tek tek satırların target değerini değil. Production'da bantlar ve median'lar training anında dondurulur.
+
+**Reddedilen alternatifler**
+- *Missing value içeren satırları silmek:* sadece `condition` yüzünden verinin %75'inden fazlası giderdi.
+- *Model-based imputation (ör. KNN):* teoride daha doğru, ama açıklaması ve browser app'te yeniden üretmesi zor. LightGBM flag'leri zaten doğrudan kullanabilir.
+- *IQR ya da z-score outlier kuralları:* m² fiyatı çarpık (skewed) dağılır; simetrik kurallar pahalı kuyruğu fazla keser. Percentile dağılımın şekli hakkında varsayım yapmaz.
+
+### Glossary (EN → TR)
+
+| Term | Türkçe |
+|---|---|
+| Data quality report | Veri kalitesi raporu |
+| Outlier | Aykırı değer |
+| Percentile | Yüzdelik dilim |
+| Imputation | Eksik değer doldurma |
+| Missing-value flag (indicator) | Eksik değer göstergesi |
+| Group median | Grup medyanı |
+| Skewed distribution | Çarpık dağılım |
+| Look-ahead bias | Geleceğe bakma yanlılığı |
+| Audit trail | Denetim izi |
+| Model validation | Model doğrulama (bankada bağımsız kontrol) |
+
+### Interview questions
+
+- Q: How did you handle outliers?
+  A: Price per m² must lie inside the 1st–99th percentile of its own city. Per city because price levels differ by a factor of two to three between Warsaw and smaller cities. This removed 2% of listings, and each removed row is logged with its reason.
+- Q: 75% of `condition` is missing. What did you do?
+  A: I did not impute it. Missing became the category `unknown`. With that much missing, any guess would be invented data, and the fact that a seller did not state the condition is itself a signal the model can use.
+- Q: Why add `was_missing_*` flags when you already filled the values?
+  A: After filling, an estimated build year looks exactly like a real one. The flag lets the model treat them differently and lets me later check whether errors are larger for listings with imputed values.
+- Q: Why median and not mean?
+  A: The median is robust: a few pre-war tenements or 29-floor towers do not move it. It also returns a value that exists in the data's scale (a real floor, a real year).
+- Q: Is there any leakage in your cleaning?
+  A: A small one that I document: percentile bands and medians use all months, including test months. It does not use any row's own target to predict it, and in production these values would be fixed when the model is trained.
+- Q: How do you prove that nothing was dropped silently?
+  A: A test asserts that kept rows plus removed rows equal the input, that every removed row has a reason, and that no id is in both tables. The removed rows are saved to `removed_rows.csv`.
+- Q: What would you do if new data arrived with an 8 m² flat?
+  A: The area rule (12–300 m²) from `settings.yaml` would remove it with the reason "area below minimum". The current data never triggers that rule, but the pipeline is ready for data that is not pre-filtered.
