@@ -1,0 +1,1061 @@
+{
+ "base_value": 0.012851718646501068,
+ "global_importance": [
+  {
+   "feature": "Building age",
+   "effect_pct": 5.554429517104831
+  },
+  {
+   "feature": "Neighbourhood price level",
+   "effect_pct": 5.069753931311505
+  },
+  {
+   "feature": "Area",
+   "effect_pct": 3.982867213844621
+  },
+  {
+   "feature": "City rental yield",
+   "effect_pct": 2.320526790923161
+  },
+  {
+   "feature": "Condition",
+   "effect_pct": 1.7069099776542807
+  },
+  {
+   "feature": "Distance to centre",
+   "effect_pct": 1.566030035427901
+  },
+  {
+   "feature": "Rooms",
+   "effect_pct": 1.512926933772163
+  },
+  {
+   "feature": "District price level",
+   "effect_pct": 1.4964767014390423
+  },
+  {
+   "feature": "Elevator",
+   "effect_pct": 1.2544530574875479
+  },
+  {
+   "feature": "Points of interest nearby",
+   "effect_pct": 1.1806748621542962
+  },
+  {
+   "feature": "Area per room",
+   "effect_pct": 1.1676764538206097
+  },
+  {
+   "feature": "Building type",
+   "effect_pct": 0.9268205144852715
+  },
+  {
+   "feature": "Latitude",
+   "effect_pct": 0.8751667100294069
+  },
+  {
+   "feature": "Longitude",
+   "effect_pct": 0.6852679303605003
+  },
+  {
+   "feature": "Balcony",
+   "effect_pct": 0.6827639878816738
+  },
+  {
+   "feature": "Building material",
+   "effect_pct": 0.544318362868812
+  },
+  {
+   "feature": "clinic_distance_km",
+   "effect_pct": 0.5054795863731476
+  },
+  {
+   "feature": "college_distance_km",
+   "effect_pct": 0.46755295233535943
+  },
+  {
+   "feature": "Floors in building",
+   "effect_pct": 0.422679857470154
+  },
+  {
+   "feature": "restaurant_distance_km",
+   "effect_pct": 0.40373691410042767
+  },
+  {
+   "feature": "Storage room",
+   "effect_pct": 0.3431768276894065
+  },
+  {
+   "feature": "pharmacy_distance_km",
+   "effect_pct": 0.34014043984258446
+  },
+  {
+   "feature": "Relative floor",
+   "effect_pct": 0.31587902282403935
+  },
+  {
+   "feature": "post_office_distance_km",
+   "effect_pct": 0.31078533479809156
+  },
+  {
+   "feature": "school_distance_km",
+   "effect_pct": 0.30983787922920225
+  },
+  {
+   "feature": "City",
+   "effect_pct": 0.3096530419023358
+  },
+  {
+   "feature": "Security",
+   "effect_pct": 0.2550335993124042
+  },
+  {
+   "feature": "Build year not stated",
+   "effect_pct": 0.2405973105256809
+  },
+  {
+   "feature": "Floor",
+   "effect_pct": 0.22021498230235803
+  },
+  {
+   "feature": "City average",
+   "effect_pct": 0.2168292475580369
+  },
+  {
+   "feature": "kindergarten_distance_km",
+   "effect_pct": 0.21271305926322537
+  },
+  {
+   "feature": "Ownership",
+   "effect_pct": 0.20991970251982295
+  },
+  {
+   "feature": "Floor not stated",
+   "effect_pct": 0.18217328897007778
+  },
+  {
+   "feature": "Parking",
+   "effect_pct": 0.13958898720218826
+  },
+  {
+   "feature": "Top floor",
+   "effect_pct": 0.10344012609082576
+  },
+  {
+   "feature": "Lowest floor",
+   "effect_pct": 0.023204264971421473
+  },
+  {
+   "feature": "Elevator not stated",
+   "effect_pct": 0.008047762863250263
+  }
+ ],
+ "group_importance": [
+  {
+   "group": "Location",
+   "effect_pct": 8.621106610643414
+  },
+  {
+   "group": "Building",
+   "effect_pct": 6.861597511121387
+  },
+  {
+   "group": "Size",
+   "effect_pct": 5.581522124458593
+  },
+  {
+   "group": "Condition and amenities",
+   "effect_pct": 2.7400107856050626
+  },
+  {
+   "group": "Surroundings",
+   "effect_pct": 2.056519262407619
+  },
+  {
+   "group": "Floor",
+   "effect_pct": 0.6038350746678134
+  }
+ ],
+ "examples": [
+  {
+   "id": "d8688bd41e18ea7d9a9a74d549c5b5a8",
+   "city": "gdynia",
+   "area_m2": 108.5,
+   "rooms": 5,
+   "build_year": 1995,
+   "asking_price": 996000.0,
+   "predicted_price": 842756.2325462585,
+   "typical_price": 1380823.1495778044,
+   "groups": {
+    "Location": -17.648558190096242,
+    "Surroundings": -8.276203756335953,
+    "Size": -13.640708025504278,
+    "Building": -4.936246755820484,
+    "Floor": -0.3017652832783879,
+    "Condition and amenities": -1.2813547084120747
+   },
+   "top_features": [
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -12.046437817357381
+    },
+    {
+     "feature": "Area",
+     "effect_pct": -9.721635554195352
+    },
+    {
+     "feature": "Building age",
+     "effect_pct": -4.300137882913502
+    },
+    {
+     "feature": "Rooms",
+     "effect_pct": -3.624858696478228
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": -3.4739963590982414
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": -3.148156824956949
+    }
+   ]
+  },
+  {
+   "id": "cc8e24c31973e0c3c8a5c9013882c421",
+   "city": "warszawa",
+   "area_m2": 97.14,
+   "rooms": 4,
+   "build_year": 2023,
+   "asking_price": 1649000.0,
+   "predicted_price": 1343036.304615166,
+   "typical_price": 1754824.3390624325,
+   "groups": {
+    "Location": -26.535558341586874,
+    "Surroundings": -3.938009154316713,
+    "Size": -7.101483112419682,
+    "Building": 12.050137022654738,
+    "Floor": 1.4517104894728128,
+    "Condition and amenities": 2.6939341475052503
+   },
+   "top_features": [
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -13.596583493927117
+    },
+    {
+     "feature": "Building age",
+     "effect_pct": 8.762313256620956
+    },
+    {
+     "feature": "Distance to centre",
+     "effect_pct": -6.4586081934016715
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": -4.915611594216951
+    },
+    {
+     "feature": "Area",
+     "effect_pct": -4.64849300000485
+    },
+    {
+     "feature": "Latitude",
+     "effect_pct": -2.206621137633702
+    }
+   ]
+  },
+  {
+   "id": "9af9889defa5331128c4c806e03cd7b7",
+   "city": "warszawa",
+   "area_m2": 61.4,
+   "rooms": 3,
+   "build_year": 2001,
+   "asking_price": 785000.0,
+   "predicted_price": 886037.5871812109,
+   "typical_price": 1109184.8303318236,
+   "groups": {
+    "Location": -17.329968457296907,
+    "Surroundings": -1.7431193953717061,
+    "Size": -3.8700216726093473,
+    "Building": 0.08753308184852315,
+    "Floor": -0.052325182576240525,
+    "Condition and amenities": 2.26467068182139
+   },
+   "top_features": [
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -10.152322800754664
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": -3.4023957673181005
+    },
+    {
+     "feature": "Area",
+     "effect_pct": -3.1521793506283813
+    },
+    {
+     "feature": "Distance to centre",
+     "effect_pct": -2.2048146122031986
+    },
+    {
+     "feature": "clinic_distance_km",
+     "effect_pct": -1.7997873491402805
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": -1.259365480658614
+    }
+   ]
+  },
+  {
+   "id": "d13cbee229081bef68036a709c138a55",
+   "city": "gdansk",
+   "area_m2": 62.5,
+   "rooms": 3,
+   "build_year": 2012,
+   "asking_price": 799000.0,
+   "predicted_price": 732800.2929251364,
+   "typical_price": 887730.235550984,
+   "groups": {
+    "Location": -18.221439062839718,
+    "Surroundings": -0.03886355145517051,
+    "Size": -4.751473799357553,
+    "Building": 4.41941536371715,
+    "Floor": -0.12158269406493671,
+    "Condition and amenities": 1.6536084978265864
+   },
+   "top_features": [
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -7.927299673684485
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": -4.239858345461133
+    },
+    {
+     "feature": "Building age",
+     "effect_pct": 4.392904207019455
+    },
+    {
+     "feature": "Area",
+     "effect_pct": -4.079660511802152
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": -3.264695624842917
+    },
+    {
+     "feature": "Latitude",
+     "effect_pct": -1.9508156400661392
+    }
+   ]
+  },
+  {
+   "id": "dfbda8e8ee7fc3a70449930e51c81403",
+   "city": "warszawa",
+   "area_m2": 53.0,
+   "rooms": 3,
+   "build_year": 1997,
+   "asking_price": 970000.0,
+   "predicted_price": 814560.5435763962,
+   "typical_price": 957439.6743906621,
+   "groups": {
+    "Location": -9.306866730054875,
+    "Surroundings": 0.10475124311146722,
+    "Size": -1.7696156892180959,
+    "Building": -3.32803757454303,
+    "Floor": -1.3326452903164143,
+    "Condition and amenities": 0.014505025922795234
+   },
+   "top_features": [
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -3.989293978141739
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": -2.4433579240067727
+    },
+    {
+     "feature": "Building age",
+     "effect_pct": -2.2886500536636545
+    },
+    {
+     "feature": "Rooms",
+     "effect_pct": -1.714170778626778
+    },
+    {
+     "feature": "Ownership",
+     "effect_pct": -1.4412673538485299
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": -1.2265090667801903
+    }
+   ]
+  },
+  {
+   "id": "e28b65b19de046394a01e91a83759b34",
+   "city": "lublin",
+   "area_m2": 57.9,
+   "rooms": 4,
+   "build_year": 1974,
+   "asking_price": 549000.0,
+   "predicted_price": 500470.0165620307,
+   "typical_price": 572321.9340436859,
+   "groups": {
+    "Location": -1.9119895837757972,
+    "Surroundings": -0.649675872066191,
+    "Size": -2.4074314078620818,
+    "Building": -6.39825238583871,
+    "Floor": 0.23322933068885554,
+    "Condition and amenities": -1.9968509475494778
+   },
+   "top_features": [
+    {
+     "feature": "Building age",
+     "effect_pct": -5.837502319951859
+    },
+    {
+     "feature": "Area per room",
+     "effect_pct": 4.037873874884235
+    },
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -3.4176485073636798
+    },
+    {
+     "feature": "Rooms",
+     "effect_pct": -3.405150267651924
+    },
+    {
+     "feature": "Area",
+     "effect_pct": -2.8883553992609667
+    },
+    {
+     "feature": "Distance to centre",
+     "effect_pct": 1.5827925713798763
+    }
+   ]
+  },
+  {
+   "id": "a51da25c6271c387ba2cd4e8a96c67a6",
+   "city": "krakow",
+   "area_m2": 87.8,
+   "rooms": 4,
+   "build_year": 1971,
+   "asking_price": 1600000.0,
+   "predicted_price": 1308413.8752172168,
+   "typical_price": 1459100.7190585078,
+   "groups": {
+    "Location": 6.60347464601847,
+    "Surroundings": 1.3445832294374904,
+    "Size": -6.63471866462686,
+    "Building": -5.857987779573293,
+    "Floor": -0.5675576953078854,
+    "Condition and amenities": -5.029008028565607
+   },
+   "top_features": [
+    {
+     "feature": "Building age",
+     "effect_pct": -5.6952788498129125
+    },
+    {
+     "feature": "Area",
+     "effect_pct": -4.9243679388118355
+    },
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": 4.8479923531593805
+    },
+    {
+     "feature": "Condition",
+     "effect_pct": -4.336806246601322
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": -3.395341033456256
+    },
+    {
+     "feature": "Rooms",
+     "effect_pct": -1.8651834007985646
+    }
+   ]
+  },
+  {
+   "id": "f349ce29ba3df641e6c2ac419314f161",
+   "city": "krakow",
+   "area_m2": 41.56,
+   "rooms": 2,
+   "build_year": 2017,
+   "asking_price": 650000.0,
+   "predicted_price": 636769.3824568234,
+   "typical_price": 690663.1649666468,
+   "groups": {
+    "Location": -16.24309319821987,
+    "Surroundings": -2.5658819159696034,
+    "Size": 6.070148134987363,
+    "Building": 7.731067976040107,
+    "Floor": -0.4972929067811105,
+    "Condition and amenities": -0.6391831835520612
+   },
+   "top_features": [
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -7.299750938571703
+    },
+    {
+     "feature": "Building age",
+     "effect_pct": 7.273251032539996
+    },
+    {
+     "feature": "Area",
+     "effect_pct": 4.750277086401566
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": -3.955510991335298
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": -2.7911415705031972
+    },
+    {
+     "feature": "Distance to centre",
+     "effect_pct": -2.218576213175305
+    }
+   ]
+  },
+  {
+   "id": "7e0f1c69d0f48da1320ac4af17dc2d89",
+   "city": "bydgoszcz",
+   "area_m2": 56.3,
+   "rooms": 2,
+   "build_year": 1980,
+   "asking_price": 500000.0,
+   "predicted_price": 425504.87799927,
+   "typical_price": 450658.1042342621,
+   "groups": {
+    "Location": 6.226214058605972,
+    "Surroundings": 0.1535423515199641,
+    "Size": -3.9149710309025476,
+    "Building": -6.445377732274449,
+    "Floor": 0.0380398660041914,
+    "Condition and amenities": -1.3099903992024764
+   },
+   "top_features": [
+    {
+     "feature": "Building age",
+     "effect_pct": -5.374388830308396
+    },
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": 3.5400377691054974
+    },
+    {
+     "feature": "Area",
+     "effect_pct": -2.8498433398480127
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": 2.260721195977755
+    },
+    {
+     "feature": "Area per room",
+     "effect_pct": -2.0356565102094937
+    },
+    {
+     "feature": "Elevator",
+     "effect_pct": -1.6087679794927645
+    }
+   ]
+  },
+  {
+   "id": "acbf41a77683a31e9f65544b6f3d3b69",
+   "city": "krakow",
+   "area_m2": 50.16,
+   "rooms": 3,
+   "build_year": 2015,
+   "asking_price": 599000.0,
+   "predicted_price": 802176.6325306294,
+   "typical_price": 833581.9142138355,
+   "groups": {
+    "Location": -9.775669860069847,
+    "Surroundings": -3.0975983363897175,
+    "Size": 0.5147180874589319,
+    "Building": 6.808191304646827,
+    "Floor": -0.17957608089770316,
+    "Condition and amenities": 2.709327710414544
+   },
+   "top_features": [
+    {
+     "feature": "Building age",
+     "effect_pct": 5.800675901908647
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": -5.057905336225687
+    },
+    {
+     "feature": "Area per room",
+     "effect_pct": 2.490361638549521
+    },
+    {
+     "feature": "Elevator",
+     "effect_pct": 1.40733891567153
+    },
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -1.386005696145387
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": -1.2625538660398061
+    }
+   ]
+  },
+  {
+   "id": "9618619794b11722ecfff7ea3d2fdb8f",
+   "city": "krakow",
+   "area_m2": 50.56,
+   "rooms": 2,
+   "build_year": 2017,
+   "asking_price": 835000.0,
+   "predicted_price": 826167.9240788431,
+   "typical_price": 840229.2978997512,
+   "groups": {
+    "Location": -12.411129150977462,
+    "Surroundings": -1.026338107999747,
+    "Size": -0.8454667706739083,
+    "Building": 10.621020266032865,
+    "Floor": 0.28046415761209254,
+    "Condition and amenities": 3.1182116425328976
+   },
+   "top_features": [
+    {
+     "feature": "Building age",
+     "effect_pct": 9.170972909545627
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": -4.711817921346317
+    },
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -3.3105772997078398
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": -2.560153676850263
+    },
+    {
+     "feature": "Distance to centre",
+     "effect_pct": -1.3573679051193444
+    },
+    {
+     "feature": "Area per room",
+     "effect_pct": -1.2171830933653038
+    }
+   ]
+  },
+  {
+   "id": "8ae108f739b392ae53323c51d38db09c",
+   "city": "gdansk",
+   "area_m2": 37.0,
+   "rooms": 2,
+   "build_year": 2023,
+   "asking_price": 550000.0,
+   "predicted_price": 528515.2531995666,
+   "typical_price": 525536.2994461826,
+   "groups": {
+    "Location": -12.883574387598939,
+    "Surroundings": -3.688456045716948,
+    "Size": 8.38026575575923,
+    "Building": 9.637842353897664,
+    "Floor": -0.6035361476182444,
+    "Condition and amenities": 1.4833484154398668
+   },
+   "top_features": [
+    {
+     "feature": "Building age",
+     "effect_pct": 8.86227955231318
+    },
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -7.565192012224875
+    },
+    {
+     "feature": "Area",
+     "effect_pct": 5.597185574358399
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": -4.252708507288883
+    },
+    {
+     "feature": "Distance to centre",
+     "effect_pct": 3.2651723550239486
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": -2.5004351660695034
+    }
+   ]
+  },
+  {
+   "id": "6487b1ab7ba198ae66b9b74a1003702d",
+   "city": "krakow",
+   "area_m2": 57.0,
+   "rooms": 3,
+   "build_year": 2023,
+   "asking_price": 1000000.0,
+   "predicted_price": 975090.0106041805,
+   "typical_price": 947252.1752429948,
+   "groups": {
+    "Location": -6.671029197581779,
+    "Surroundings": 0.5517748237728881,
+    "Size": -2.1972669859324667,
+    "Building": 10.039939441909862,
+    "Floor": -0.7303673984786818,
+    "Condition and amenities": 2.6727349110337695
+   },
+   "top_features": [
+    {
+     "feature": "Building age",
+     "effect_pct": 7.8329937260142035
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": -4.76417684505196
+    },
+    {
+     "feature": "Area",
+     "effect_pct": -1.9715973285031496
+    },
+    {
+     "feature": "Latitude",
+     "effect_pct": -1.6967828834951848
+    },
+    {
+     "feature": "Elevator",
+     "effect_pct": 1.4308320564431654
+    },
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -1.2065362072096852
+    }
+   ]
+  },
+  {
+   "id": "5602f1b295500e12a2521deff5ad75ad",
+   "city": "gdynia",
+   "area_m2": 49.1,
+   "rooms": 2,
+   "build_year": 2016,
+   "asking_price": 560000.0,
+   "predicted_price": 659600.0501910668,
+   "typical_price": 624870.1994863614,
+   "groups": {
+    "Location": -4.081569654066763,
+    "Surroundings": -5.860147030481078,
+    "Size": -0.15825651511054417,
+    "Building": 11.966585685698018,
+    "Floor": 0.873598414841581,
+    "Condition and amenities": 3.6662009095262293
+   },
+   "top_features": [
+    {
+     "feature": "Building age",
+     "effect_pct": 8.148962486548172
+    },
+    {
+     "feature": "Latitude",
+     "effect_pct": 4.405987129750022
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": -4.00657440474812
+    },
+    {
+     "feature": "Building type",
+     "effect_pct": 2.5188007768532694
+    },
+    {
+     "feature": "Distance to centre",
+     "effect_pct": -2.269840410531865
+    },
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -2.0599281614792297
+    }
+   ]
+  },
+  {
+   "id": "04b179b180abafe9b54eab1f585281f3",
+   "city": "warszawa",
+   "area_m2": 32.53,
+   "rooms": 2,
+   "build_year": 1963,
+   "asking_price": 660000.0,
+   "predicted_price": 637360.2823130464,
+   "typical_price": 587651.1812816649,
+   "groups": {
+    "Location": 3.4406513401585403,
+    "Surroundings": 2.733467774776277,
+    "Size": 16.141822472495427,
+    "Building": -8.212372409296286,
+    "Floor": 0.04204830989809061,
+    "Condition and amenities": -4.3011251166756415
+   },
+   "top_features": [
+    {
+     "feature": "Area",
+     "effect_pct": 10.335291342514608
+    },
+    {
+     "feature": "Building age",
+     "effect_pct": -5.519676656226624
+    },
+    {
+     "feature": "Condition",
+     "effect_pct": -5.292209388505853
+    },
+    {
+     "feature": "Area per room",
+     "effect_pct": 3.6254264041853945
+    },
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": 3.53052849843567
+    },
+    {
+     "feature": "Points of interest nearby",
+     "effect_pct": 2.3424042908260834
+    }
+   ]
+  },
+  {
+   "id": "d9b4784024378d9ecfaa348cddcb5d87",
+   "city": "lodz",
+   "area_m2": 88.0,
+   "rooms": 4,
+   "build_year": 2020,
+   "asking_price": 890000.0,
+   "predicted_price": 828429.4006264088,
+   "typical_price": 738066.4911696673,
+   "groups": {
+    "Location": 2.7536251878423457,
+    "Surroundings": -2.0598338672319194,
+    "Size": -6.962933746640065,
+    "Building": 16.66254328729133,
+    "Floor": 0.31641911842987813,
+    "Condition and amenities": 2.4336285562852167
+   },
+   "top_features": [
+    {
+     "feature": "Building age",
+     "effect_pct": 11.977667877092069
+    },
+    {
+     "feature": "Area",
+     "effect_pct": -4.805329615447096
+    },
+    {
+     "feature": "Building type",
+     "effect_pct": 3.290320792713275
+    },
+    {
+     "feature": "Rooms",
+     "effect_pct": -2.178153500667268
+    },
+    {
+     "feature": "City rental yield",
+     "effect_pct": 2.1278709020546627
+    },
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": -2.082330766713636
+    }
+   ]
+  },
+  {
+   "id": "0235074acf2305fd30b2cf42acd8f459",
+   "city": "warszawa",
+   "area_m2": 37.96,
+   "rooms": 2,
+   "build_year": 1955,
+   "asking_price": 799000.0,
+   "predicted_price": 799968.247101444,
+   "typical_price": 686046.9640445702,
+   "groups": {
+    "Location": 10.03935471891042,
+    "Surroundings": 2.8123021401847748,
+    "Size": 5.49468632069221,
+    "Building": -3.105827202849143,
+    "Floor": 1.0277938447047053,
+    "Condition and amenities": -0.1939956125636466
+   },
+   "top_features": [
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": 7.909708027043005
+    },
+    {
+     "feature": "Building age",
+     "effect_pct": -4.706987251096473
+    },
+    {
+     "feature": "Area",
+     "effect_pct": 4.137729038335802
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": 2.316627715965458
+    },
+    {
+     "feature": "Distance to centre",
+     "effect_pct": 1.7524802037777842
+    },
+    {
+     "feature": "Rooms",
+     "effect_pct": 1.3649366147054698
+    }
+   ]
+  },
+  {
+   "id": "84111611dfbd37d9a42d91b8bdeaf15c",
+   "city": "warszawa",
+   "area_m2": 40.61,
+   "rooms": 2,
+   "build_year": 1983,
+   "asking_price": 893000.0,
+   "predicted_price": 903926.0003682881,
+   "typical_price": 733615.5693774488,
+   "groups": {
+    "Location": 14.737122078702281,
+    "Surroundings": 8.88085436787318,
+    "Size": 2.9464041450812717,
+    "Building": -5.096192978938207,
+    "Floor": -0.22742081167393957,
+    "Condition and amenities": 1.181904896085606
+   },
+   "top_features": [
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": 8.892094055365597
+    },
+    {
+     "feature": "Points of interest nearby",
+     "effect_pct": 7.07125385548939
+    },
+    {
+     "feature": "Building age",
+     "effect_pct": -4.353510336089494
+    },
+    {
+     "feature": "Distance to centre",
+     "effect_pct": 2.9810399345543415
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": 2.946161934426139
+    },
+    {
+     "feature": "Area",
+     "effect_pct": 2.461296335543861
+    }
+   ]
+  },
+  {
+   "id": "d3e464550cd861b125f8e5db5c1ef6e3",
+   "city": "lodz",
+   "area_m2": 27.79,
+   "rooms": 1,
+   "build_year": 2024,
+   "asking_price": 279000.0,
+   "predicted_price": 307500.5169323165,
+   "typical_price": 233078.04306369383,
+   "groups": {
+    "Location": 8.056034390839994,
+    "Surroundings": 0.28449305199231834,
+    "Size": 10.95366823532511,
+    "Building": 4.680698886251511,
+    "Floor": 0.7533615194602605,
+    "Condition and amenities": 4.038445693204795
+   },
+   "top_features": [
+    {
+     "feature": "Area",
+     "effect_pct": 9.175249290082487
+    },
+    {
+     "feature": "Building age",
+     "effect_pct": 5.42878089214871
+    },
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": 4.24007285642185
+    },
+    {
+     "feature": "Rooms",
+     "effect_pct": 2.932826234974417
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": 1.9967346747405745
+    },
+    {
+     "feature": "Security",
+     "effect_pct": 1.9192391218385119
+    }
+   ]
+  },
+  {
+   "id": "27258ef75646caeb80e41835c69355e2",
+   "city": "gdynia",
+   "area_m2": 67.13,
+   "rooms": 3,
+   "build_year": 2021,
+   "asking_price": 1699000.0,
+   "predicted_price": 1694154.779835075,
+   "typical_price": 863770.2098919066,
+   "groups": {
+    "Location": 42.799801065262756,
+    "Surroundings": 7.73458150999311,
+    "Size": -2.3587387779874014,
+    "Building": 25.540343663917998,
+    "Floor": 0.45255510402850696,
+    "Condition and amenities": 3.536731436236207
+   },
+   "top_features": [
+    {
+     "feature": "Neighbourhood price level",
+     "effect_pct": 19.153530957497832
+    },
+    {
+     "feature": "Building age",
+     "effect_pct": 16.995828793412326
+    },
+    {
+     "feature": "Latitude",
+     "effect_pct": 8.199913486242316
+    },
+    {
+     "feature": "Distance to centre",
+     "effect_pct": 5.344676908629031
+    },
+    {
+     "feature": "District price level",
+     "effect_pct": 4.472061371951841
+    },
+    {
+     "feature": "Building type",
+     "effect_pct": 4.3750678923107245
+    }
+   ]
+  }
+ ]
+}
