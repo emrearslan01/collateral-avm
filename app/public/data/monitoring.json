@@ -1,0 +1,509 @@
+{
+ "decision": {
+  "retrain_recommended": false,
+  "reasons": [],
+  "reference_month": "2024-04",
+  "reference_ppe10_pct": 63.2,
+  "latest_month": "2024-06",
+  "latest_ppe10_pct": 61.38,
+  "ppe10_drop_points": 1.8200000000000003,
+  "features_in_alert": [],
+  "features_in_warning": [],
+  "max_psi_feature": "city",
+  "max_psi": 0.021786717863683122
+ },
+ "thresholds": {
+  "psi_warning": 0.1,
+  "psi_alert": 0.25,
+  "ppe10_drop_points": 5
+ },
+ "training_months_end": "2024-03",
+ "psi": [
+  {
+   "feature": "area_m2",
+   "2023-08": 0.0082,
+   "2023-09": 0.0026,
+   "2023-10": 0.0022,
+   "2023-11": 0.0027,
+   "2023-12": 0.0029,
+   "2024-01": 0.0079,
+   "2024-02": 0.0036,
+   "2024-03": 0.001,
+   "2024-04": 0.0023,
+   "2024-05": 0.0038,
+   "2024-06": 0.0033
+  },
+  {
+   "feature": "rooms",
+   "2023-08": 0.0034,
+   "2023-09": 0.0017,
+   "2023-10": 0.0013,
+   "2023-11": 0.0013,
+   "2023-12": 0.0038,
+   "2024-01": 0.0044,
+   "2024-02": 0.0025,
+   "2024-03": 0.0002,
+   "2024-04": 0.0013,
+   "2024-05": 0.0035,
+   "2024-06": 0.0013
+  },
+  {
+   "feature": "building_age",
+   "2023-08": 0.0058,
+   "2023-09": 0.0028,
+   "2023-10": 0.0032,
+   "2023-11": 0.0021,
+   "2023-12": 0.0037,
+   "2024-01": 0.0091,
+   "2024-02": 0.0167,
+   "2024-03": 0.0068,
+   "2024-04": 0.0052,
+   "2024-05": 0.0039,
+   "2024-06": 0.0027
+  },
+  {
+   "feature": "floor",
+   "2023-08": 0.0006,
+   "2023-09": 0.0008,
+   "2023-10": 0.0004,
+   "2023-11": 0.0009,
+   "2023-12": 0.0003,
+   "2024-01": 0.0009,
+   "2024-02": 0.0003,
+   "2024-03": 0.0003,
+   "2024-04": 0.0009,
+   "2024-05": 0.0008,
+   "2024-06": 0.0003
+  },
+  {
+   "feature": "centre_distance_km",
+   "2023-08": 0.005,
+   "2023-09": 0.0017,
+   "2023-10": 0.0017,
+   "2023-11": 0.0016,
+   "2023-12": 0.0034,
+   "2024-01": 0.0018,
+   "2024-02": 0.0055,
+   "2024-03": 0.002,
+   "2024-04": 0.0027,
+   "2024-05": 0.0064,
+   "2024-06": 0.0037
+  },
+  {
+   "feature": "poi_count",
+   "2023-08": 0.0029,
+   "2023-09": 0.0015,
+   "2023-10": 0.0014,
+   "2023-11": 0.0008,
+   "2023-12": 0.0052,
+   "2024-01": 0.001,
+   "2024-02": 0.0043,
+   "2024-03": 0.0032,
+   "2024-04": 0.0028,
+   "2024-05": 0.0033,
+   "2024-06": 0.0031
+  },
+  {
+   "feature": "te_h3_res8",
+   "2023-08": 0.0029,
+   "2023-09": 0.0031,
+   "2023-10": 0.0026,
+   "2023-11": 0.0033,
+   "2023-12": 0.0034,
+   "2024-01": 0.0064,
+   "2024-02": 0.0077,
+   "2024-03": 0.0015,
+   "2024-04": 0.0074,
+   "2024-05": 0.0043,
+   "2024-06": 0.0039
+  },
+  {
+   "feature": "city",
+   "2023-08": 0.0107,
+   "2023-09": 0.0077,
+   "2023-10": 0.0053,
+   "2023-11": 0.0067,
+   "2023-12": 0.0086,
+   "2024-01": 0.0662,
+   "2024-02": 0.5083,
+   "2024-03": 0.0199,
+   "2024-04": 0.0124,
+   "2024-05": 0.0218,
+   "2024-06": 0.0072
+  },
+  {
+   "feature": "building_type",
+   "2023-08": 0.0026,
+   "2023-09": 0.0022,
+   "2023-10": 0.0011,
+   "2023-11": 0.0004,
+   "2023-12": 0.0004,
+   "2024-01": 0.0085,
+   "2024-02": 0.0024,
+   "2024-03": 0.0007,
+   "2024-04": 0.002,
+   "2024-05": 0.0048,
+   "2024-06": 0.0022
+  },
+  {
+   "feature": "condition",
+   "2023-08": 0.0007,
+   "2023-09": 0.0034,
+   "2023-10": 0.0006,
+   "2023-11": 0.0014,
+   "2023-12": 0.0022,
+   "2024-01": 0.0031,
+   "2024-02": 0.0002,
+   "2024-03": 0.0001,
+   "2024-04": 0.0008,
+   "2024-05": 0.0039,
+   "2024-06": 0.0031
+  }
+ ],
+ "performance_by_month": [
+  {
+   "valuation_month": "2024-04",
+   "listings": 6309,
+   "mape_pct": 9.25,
+   "mdape_pct": 7.29,
+   "ppe10_pct": 63.2,
+   "bias_pct": 0.06,
+   "coverage_pct": 80.01
+  },
+  {
+   "valuation_month": "2024-05",
+   "listings": 6376,
+   "mape_pct": 9.27,
+   "mdape_pct": 7.37,
+   "ppe10_pct": 62.77,
+   "bias_pct": -0.33,
+   "coverage_pct": 79.47
+  },
+  {
+   "valuation_month": "2024-06",
+   "listings": 18723,
+   "mape_pct": 9.53,
+   "mdape_pct": 7.69,
+   "ppe10_pct": 61.38,
+   "bias_pct": -1.04,
+   "coverage_pct": 80.23
+  }
+ ],
+ "performance_by_month_city": [
+  {
+   "valuation_month": "2024-04",
+   "city": "bialystok",
+   "listings": 46,
+   "ppe10_pct": 60.87,
+   "bias_pct": 0.1
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "bydgoszcz",
+   "listings": 203,
+   "ppe10_pct": 58.13,
+   "bias_pct": 0.41
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "czestochowa",
+   "listings": 96,
+   "ppe10_pct": 48.96,
+   "bias_pct": 3.85
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "gdansk",
+   "listings": 532,
+   "ppe10_pct": 60.15,
+   "bias_pct": 0.29
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "gdynia",
+   "listings": 209,
+   "ppe10_pct": 61.24,
+   "bias_pct": 0.78
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "katowice",
+   "listings": 149,
+   "ppe10_pct": 51.01,
+   "bias_pct": -0.5
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "krakow",
+   "listings": 1044,
+   "ppe10_pct": 68.58,
+   "bias_pct": 0.17
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "lodz",
+   "listings": 586,
+   "ppe10_pct": 57.51,
+   "bias_pct": -0.78
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "lublin",
+   "listings": 128,
+   "ppe10_pct": 66.41,
+   "bias_pct": 2.06
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "poznan",
+   "listings": 259,
+   "ppe10_pct": 55.21,
+   "bias_pct": -3.86
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "radom",
+   "listings": 44,
+   "ppe10_pct": 68.18,
+   "bias_pct": -0.74
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "rzeszow",
+   "listings": 50,
+   "ppe10_pct": 58.0,
+   "bias_pct": 0.66
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "szczecin",
+   "listings": 165,
+   "ppe10_pct": 60.0,
+   "bias_pct": 0.9
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "warszawa",
+   "listings": 2192,
+   "ppe10_pct": 64.92,
+   "bias_pct": 0.31
+  },
+  {
+   "valuation_month": "2024-04",
+   "city": "wroclaw",
+   "listings": 606,
+   "ppe10_pct": 67.33,
+   "bias_pct": -0.21
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "bialystok",
+   "listings": 60,
+   "ppe10_pct": 71.67,
+   "bias_pct": -1.32
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "bydgoszcz",
+   "listings": 219,
+   "ppe10_pct": 54.34,
+   "bias_pct": 0.42
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "czestochowa",
+   "listings": 87,
+   "ppe10_pct": 48.28,
+   "bias_pct": 5.3
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "gdansk",
+   "listings": 433,
+   "ppe10_pct": 60.28,
+   "bias_pct": -1.02
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "gdynia",
+   "listings": 196,
+   "ppe10_pct": 60.2,
+   "bias_pct": -0.52
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "katowice",
+   "listings": 169,
+   "ppe10_pct": 56.8,
+   "bias_pct": 1.09
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "krakow",
+   "listings": 896,
+   "ppe10_pct": 64.51,
+   "bias_pct": 0.54
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "lodz",
+   "listings": 495,
+   "ppe10_pct": 58.59,
+   "bias_pct": -2.8
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "lublin",
+   "listings": 119,
+   "ppe10_pct": 65.55,
+   "bias_pct": 3.16
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "poznan",
+   "listings": 237,
+   "ppe10_pct": 61.18,
+   "bias_pct": -2.94
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "radom",
+   "listings": 54,
+   "ppe10_pct": 51.85,
+   "bias_pct": 0.97
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "rzeszow",
+   "listings": 44,
+   "ppe10_pct": 56.82,
+   "bias_pct": -0.15
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "szczecin",
+   "listings": 171,
+   "ppe10_pct": 54.97,
+   "bias_pct": 1.25
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "warszawa",
+   "listings": 2360,
+   "ppe10_pct": 64.36,
+   "bias_pct": -0.06
+  },
+  {
+   "valuation_month": "2024-05",
+   "city": "wroclaw",
+   "listings": 836,
+   "ppe10_pct": 67.7,
+   "bias_pct": -1.35
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "bialystok",
+   "listings": 217,
+   "ppe10_pct": 62.67,
+   "bias_pct": -0.93
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "bydgoszcz",
+   "listings": 797,
+   "ppe10_pct": 55.83,
+   "bias_pct": -2.46
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "czestochowa",
+   "listings": 328,
+   "ppe10_pct": 56.4,
+   "bias_pct": -0.19
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "gdansk",
+   "listings": 1657,
+   "ppe10_pct": 60.71,
+   "bias_pct": -2.91
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "gdynia",
+   "listings": 701,
+   "ppe10_pct": 54.35,
+   "bias_pct": -1.84
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "katowice",
+   "listings": 534,
+   "ppe10_pct": 50.0,
+   "bias_pct": -0.2
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "krakow",
+   "listings": 2785,
+   "ppe10_pct": 62.98,
+   "bias_pct": -1.1
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "lodz",
+   "listings": 1526,
+   "ppe10_pct": 57.4,
+   "bias_pct": -0.75
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "lublin",
+   "listings": 510,
+   "ppe10_pct": 69.22,
+   "bias_pct": 0.72
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "poznan",
+   "listings": 715,
+   "ppe10_pct": 60.7,
+   "bias_pct": -3.73
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "radom",
+   "listings": 181,
+   "ppe10_pct": 55.25,
+   "bias_pct": -3.8
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "rzeszow",
+   "listings": 153,
+   "ppe10_pct": 58.82,
+   "bias_pct": 2.07
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "szczecin",
+   "listings": 544,
+   "ppe10_pct": 56.8,
+   "bias_pct": 2.56
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "warszawa",
+   "listings": 6003,
+   "ppe10_pct": 64.15,
+   "bias_pct": -0.68
+  },
+  {
+   "valuation_month": "2024-06",
+   "city": "wroclaw",
+   "listings": 2072,
+   "ppe10_pct": 63.03,
+   "bias_pct": -0.68
+  }
+ ]
+}

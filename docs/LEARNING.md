@@ -1480,3 +1480,89 @@ shortfall      = max(0, outstanding_balance - stressed_value)
 4. **Your PSI for one feature is 2.3 every month. Do you retrain?** — Not before looking. Here it was the city price level, which rises every month by design. I removed it from the PSI list and monitor the model error and bias instead.
 5. **Did monitoring find anything real?** — Yes: PSI 0.51 on `city` in February 2024, because Łódź is missing from that source file. A data-feed problem, not a model problem.
 6. **How do you choose the retrain rule's thresholds?** — Start from the usual PSI levels and a business tolerance for accuracy (5 PPE10 points), then compare with normal month-to-month variation — here stable features stay below 0.02, so 0.25 is far outside noise.
+
+---
+
+## Step 13 — ONNX export and data for the web app
+
+### English
+
+**What we built**
+- `src/models/export_onnx.py`: converts the three quantile models (q10, q50, q90) to ONNX files in `app/public/models/` and checks them against Python.
+- `src/export/app_data.py`: writes the JSON files in `app/public/data/` that the web app reads.
+- `tests/test_export.py`.
+
+**Why ONNX**
+- The app has no server (GitHub Pages only serves files). So the model itself must run in the browser. ONNX is a model file format that `onnxruntime-web` can run in JavaScript.
+- The trees are copied exactly, so the result is the same: largest price difference on 25,099 test flats is **0.0001%** (limit: 0.5%). The tiny difference is float32 rounding.
+- Sizes: q10 2.1 MB, q50 6.5 MB (1,500 trees), q90 2.1 MB; about 1.7 MB in total after gzip.
+
+**The model is only half of a prediction**
+The ONNX file expects 59 numbers. A user gives an address and a few facts. Everything between must be rebuilt in JavaScript, exactly as in Python:
+1. latitude/longitude → H3 cell (h3-js) → parent cell.
+2. Target encoding: `valuation.json` holds, per cell, the *sum* of training targets and the *count*. The browser applies the same smoothing formula as `apply_target_encoding`. An unknown cell falls back to its parent, then to the city — automatically, because count = 0.
+3. Derived features: area per room, building age, floor ratio, top/lowest floor.
+4. One-hot columns in the fixed order (`columns` in `valuation.json`).
+5. Model output → `price = exp(target ± delta) × area × city price level`.
+
+If one of these steps differs slightly, the app gives wrong values without any error message. This is called **training–serving skew**. Protection: `parity_flats.json` — 20 test flats with their raw inputs and Python's q10/q50/q90. A JavaScript test (step 14) must reproduce them within 0.5%.
+
+**Decisions**
+- *Which month does the app value in?* The model's rule is "price level of the previous month". The app values a flat "after June 2024", so it uses June's level per city (`market_month` in the file).
+- *Inputs nobody knows by heart* (distance to the nearest school, number of points of interest...): the app fills them with the median of the listings in the same H3 cell, falling back to the city median. This is an approximation, and the app says so.
+- *The loan book goes to the browser loan by loan* (5,000 × 4 numbers, 128 KB) so the stress slider can take any shock, not only the five precomputed ones. Python results for three scenarios are included so the JavaScript version can be tested.
+- *ONNX and JSON files are committed to git.* The deploy workflow cannot retrain the model (no data in CI), so it needs these files in the repository. They are small and contain only aggregates and model trees.
+- No SHAP in the browser: TreeSHAP is not part of ONNX. The app shows precomputed SHAP examples (`explain.json`) and, for the user's own flat, a simple what-if comparison (step 14).
+
+### Türkçe
+
+**Ne yaptık**
+- `src/models/export_onnx.py`: üç kantil modelini (q10, q50, q90) `app/public/models/` altına ONNX dosyası olarak çevirir ve Python ile karşılaştırır.
+- `src/export/app_data.py`: web uygulamasının okuduğu JSON dosyalarını `app/public/data/` altına yazar.
+- `tests/test_export.py`.
+
+**Neden ONNX**
+- Uygulamanın sunucusu yok (GitHub Pages yalnızca dosya sunar). Bu yüzden model tarayıcıda çalışmalı. ONNX, `onnxruntime-web` ile JavaScript'te çalıştırılabilen bir model dosya formatıdır.
+- Ağaçlar birebir kopyalanır, sonuç aynıdır: 25.099 test dairesinde en büyük fiyat farkı **%0,0001** (sınır: %0,5). Küçük fark float32 yuvarlamasından gelir.
+- Boyutlar: q10 2,1 MB, q50 6,5 MB (1.500 ağaç), q90 2,1 MB; gzip sonrası toplam yaklaşık 1,7 MB.
+
+**Model, tahminin yalnızca yarısıdır**
+ONNX dosyası 59 sayı bekler. Kullanıcı ise bir adres ve birkaç bilgi verir. Aradaki her şey JavaScript'te, Python'dakiyle birebir aynı şekilde yeniden kurulmalı:
+1. enlem/boylam → H3 hücresi (h3-js) → üst hücre.
+2. Hedef kodlama: `valuation.json` her hücre için eğitim hedeflerinin *toplamını* ve *sayısını* tutar. Tarayıcı `apply_target_encoding` ile aynı yumuşatma formülünü uygular. Bilinmeyen hücre önce üst hücreye, sonra şehre düşer — sayı = 0 olduğu için kendiliğinden.
+3. Türetilmiş özellikler: oda başına alan, bina yaşı, kat oranı, en üst/en alt kat.
+4. Sabit sıradaki one-hot sütunlar (`valuation.json` içindeki `columns`).
+5. Model çıktısı → `fiyat = exp(hedef ± delta) × alan × şehir fiyat seviyesi`.
+
+Bu adımlardan biri azıcık farklı olursa uygulama hata vermeden yanlış değer üretir. Buna **training–serving skew** (eğitim–servis uyumsuzluğu) denir. Koruma: `parity_flats.json` — ham girdileri ve Python'un q10/q50/q90 değerleriyle 20 test dairesi. Adım 14'teki JavaScript testi bunları %0,5 içinde tekrar üretmek zorunda.
+
+**Kararlar**
+- *Uygulama hangi ayda değerliyor?* Modelin kuralı "bir önceki ayın fiyat seviyesi". Uygulama daireyi "Haziran 2024'ten sonra" değerlediği için her şehirde Haziran seviyesini kullanır.
+- *Kimsenin ezbere bilmediği girdiler* (en yakın okula mesafe, çevredeki nokta sayısı...): uygulama bunları aynı H3 hücresindeki ilanların medyanıyla, yoksa şehir medyanıyla doldurur. Bu bir yaklaşımdır ve uygulama bunu söyler.
+- *Kredi defteri tarayıcıya kredi kredi gider* (5.000 × 4 sayı, 128 KB); böylece stres kaydırıcısı yalnızca önceden hesaplanmış beş şoku değil, her şoku hesaplayabilir. JavaScript sürümü test edilebilsin diye üç senaryonun Python sonucu da dosyada.
+- *ONNX ve JSON dosyaları git'e eklendi.* Deploy iş akışı modeli yeniden eğitemez (CI'da veri yok), bu dosyalara depoda ihtiyaç var. Küçükler ve yalnızca toplu değerler ile model ağaçlarını içerirler.
+- Tarayıcıda SHAP yok: TreeSHAP ONNX'in parçası değil. Uygulama önceden hesaplanmış SHAP örneklerini (`explain.json`) ve kullanıcının kendi dairesi için basit bir "ne olurdu" karşılaştırmasını gösterir (adım 14).
+
+### Glossary (EN → TR)
+
+| English | Türkçe | Short meaning |
+|---|---|---|
+| ONNX | ONNX | Open file format for trained models |
+| inference | çıkarım | Using a trained model to predict |
+| runtime | çalışma ortamı | The program that executes the model |
+| training–serving skew | eğitim–servis uyumsuzluğu | Features built differently in production than in training |
+| parity test | eşdeğerlik testi | Test that two implementations give the same result |
+| lookup table | arama tablosu | Precomputed values found by key |
+| static site | statik site | A website made only of files, no server code |
+| float32 | float32 | Number with about 7 significant digits |
+| fallback | yedek değer | The value used when the preferred one is missing |
+| serialization | serileştirme | Writing an object to a file |
+
+### Interview questions
+
+1. **Why did you export the model to ONNX?** — To run it in the browser with no server: free hosting, no latency, and the flat's data never leaves the user's computer.
+2. **How do you know the ONNX model is the same model?** — I predict all 25,099 test flats with both and compare prices: the largest gap is 0.0001%. The script fails if it is above 0.5%.
+3. **What is training–serving skew and how do you prevent it?** — The features at prediction time are built differently from training. I keep one fixed column order, export the encoding tables instead of re-deriving them, and test 20 flats end-to-end in JavaScript against Python.
+4. **How is target encoding done in the browser for a location never seen in training?** — The table stores sum and count per cell. The same smoothing formula with count = 0 returns the parent cell's value, and for an unknown parent the city value.
+5. **Why store sum and count, not the final encoded value?** — The smoothed value depends on the parent, and the district value depends on the city. Storing the raw parts lets the browser run the exact same formula as Python.
+6. **What can the browser version not do?** — Exact SHAP, and it does not know real distances to schools or shops; it uses neighbourhood medians.

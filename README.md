@@ -22,7 +22,8 @@ happens to the bank's loan-to-value risk if prices fall?
 | 10 | SHAP explanations, global and per flat ([explainability](docs/explainability.md)) | done |
 | 11 | Mortgage book (real flats, synthetic loans) + stress test ([report](docs/stress_test.md), [notebook](notebooks/03_stress_test.ipynb)) | done |
 | 12 | Monitoring: PSI drift + monthly error + retrain rule ([report](docs/monitoring.md)) | done |
-| 13–16 | ONNX export, web app, docs | to do |
+| 13 | ONNX export (matches Python within 0.0001%) + JSON data for the web app | done |
+| 14–16 | Web app, deployment, docs | to do |
 
 ## Data
 
@@ -54,6 +55,8 @@ python -m src.models.explain         # SHAP: docs/explainability.md + charts
 python -m src.portfolio.build_mortgage_book  # 5,000 synthetic loans on real flats
 python -m src.portfolio.stress_test  # docs/stress_test.md
 python -m src.monitoring.drift       # PSI + monthly error: docs/monitoring.md
+python -m src.models.export_onnx     # q10/q50/q90 -> app/public/models/*.onnx
+python -m src.export.app_data        # JSON lookup tables -> app/public/data/
 pytest -q
 ```
 
