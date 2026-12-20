@@ -12,7 +12,8 @@ happens to the bank's loan-to-value risk if prices fall?
 |---|---|---|
 | 1 | Repo skeleton, settings, data download, data dictionary | done |
 | 2 | Combine monthly snapshots, one row per listing ([dedup report](docs/dedup_report.md)) | done |
-| 3–16 | Cleaning, EDA, features, models, stress test, monitoring, web app, docs | to do |
+| 3 | Cleaning with logged removals and missing-value flags ([data quality report](docs/data_quality.md)) | done |
+| 4–16 | EDA, features, models, stress test, monitoring, web app, docs | to do |
 
 ## Data
 
@@ -33,6 +34,8 @@ pip install -r requirements.txt
 python -m src.ingest.download       # downloads the raw CSVs into data/raw/ (no API key needed)
 python -m src.ingest.data_dictionary
 python -m src.ingest.build_listings # combine + deduplicate -> data/interim/*.parquet
+python -m src.clean.clean           # remove impossible rows, fill missing values
+python -m src.clean.quality_report  # docs/data_quality.md
 pytest -q
 ```
 

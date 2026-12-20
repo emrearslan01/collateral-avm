@@ -4,6 +4,7 @@
 --   apartments_pl_2023_08.csv  ->  snapshot_month = '2023-08'
 -- {raw_dir} is replaced with the real folder by src/ingest/build_listings.py.
 -- Values are only typed here, not cleaned (cleaning is step 3).
+-- The has* columns hold yes/no in the files; DuckDB reads them as BOOLEAN.
 
 CREATE OR REPLACE TABLE sale_snapshots AS
 SELECT
@@ -32,11 +33,11 @@ SELECT
     CAST(ownership AS VARCHAR)           AS ownership,
     CAST(buildingMaterial AS VARCHAR)    AS buildingMaterial,
     CAST(condition AS VARCHAR)           AS condition,
-    CAST(hasParkingSpace AS VARCHAR)     AS hasParkingSpace,
-    CAST(hasBalcony AS VARCHAR)          AS hasBalcony,
-    CAST(hasElevator AS VARCHAR)         AS hasElevator,
-    CAST(hasSecurity AS VARCHAR)         AS hasSecurity,
-    CAST(hasStorageRoom AS VARCHAR)      AS hasStorageRoom,
+    CAST(hasParkingSpace AS BOOLEAN)     AS hasParkingSpace,
+    CAST(hasBalcony AS BOOLEAN)          AS hasBalcony,
+    CAST(hasElevator AS BOOLEAN)         AS hasElevator,
+    CAST(hasSecurity AS BOOLEAN)         AS hasSecurity,
+    CAST(hasStorageRoom AS BOOLEAN)      AS hasStorageRoom,
     CAST(price AS BIGINT)                AS price          -- asking price, PLN
 FROM read_csv('{raw_dir}/apartments_pl_*.csv', header = true, filename = true);
 
@@ -68,10 +69,10 @@ SELECT
     CAST(ownership AS VARCHAR)           AS ownership,
     CAST(buildingMaterial AS VARCHAR)    AS buildingMaterial,
     CAST(condition AS VARCHAR)           AS condition,
-    CAST(hasParkingSpace AS VARCHAR)     AS hasParkingSpace,
-    CAST(hasBalcony AS VARCHAR)          AS hasBalcony,
-    CAST(hasElevator AS VARCHAR)         AS hasElevator,
-    CAST(hasSecurity AS VARCHAR)         AS hasSecurity,
-    CAST(hasStorageRoom AS VARCHAR)      AS hasStorageRoom,
+    CAST(hasParkingSpace AS BOOLEAN)     AS hasParkingSpace,
+    CAST(hasBalcony AS BOOLEAN)          AS hasBalcony,
+    CAST(hasElevator AS BOOLEAN)         AS hasElevator,
+    CAST(hasSecurity AS BOOLEAN)         AS hasSecurity,
+    CAST(hasStorageRoom AS BOOLEAN)      AS hasStorageRoom,
     CAST(price AS BIGINT)                AS price          -- monthly rent, PLN
 FROM read_csv('{raw_dir}/apartments_rent_pl_*.csv', header = true, filename = true);
