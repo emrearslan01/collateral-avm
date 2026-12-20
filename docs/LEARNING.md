@@ -1718,3 +1718,75 @@ Veri git'te değil; eğitim dakikalar sürer ve indirme gerektirir. CI yalnızca
 2. **Why test again in the deploy workflow?** — So a failing parity test blocks the publish. A wrong valuation online is worse than an old version online.
 3. **Why is the trained model in git and not built in CI?** — CI has no data and should be fast and repeatable. The exported files are small, and a model change shows up as a reviewed commit.
 4. **Tell me about a bug your CI caught — or missed.** — A `.gitignore` rule hid a source folder; CI was red for five steps while local tests were green. I fixed the rule, verified with a fresh clone, and now check the run after each push.
+
+---
+
+## Step 16 — Documentation
+
+### English
+
+**What we built**
+- `README.md`: the front page. Pitch, demo link, a GIF, three headline numbers, then the story in the order a reviewer asks questions: problem → data and limits → architecture → cleaning → features → validation → models → explainability → stress test → monitoring → how to run → structure → next steps.
+- `docs/model_card.md`: one page about the model itself — intended use, data, metrics, weak spots, risks.
+- `docs/architecture.md`: three Mermaid diagrams (data flow, one valuation in the browser, CI/CD) and a table of design decisions with their cost.
+- `src/run_all.py`: runs the 16 pipeline modules in order, so "how to run" fits in six commands.
+- `data/sample/`: 1,000 cleaned listings, to look at the data without running anything.
+- The About page of the app got a small pipeline diagram and links.
+
+**Why a model card**
+A model is used by people who did not build it. A model card answers their questions in a fixed order: What is it for? What is it *not* for? What data? How good, and for whom is it worse? What can go wrong? Banks have a formal version of this called model documentation, reviewed by an independent validation team (model risk management).
+
+**How the README was written**
+- Numbers first, adjectives never: "61.7% within ±10%" instead of "accurate".
+- Every claim links to the generated report it comes from, so it can be checked.
+- The biggest weakness (asking prices) is near the top, not hidden. A reviewer trusts the rest more.
+- "What I would do next" shows you know where the project ends.
+
+**Honest notes about this step**
+- The GIF was recorded without the map tile (the build machine could not download map images). The live app shows the map.
+- The demo link works only after GitHub Pages is switched on in the repository settings.
+
+### Türkçe
+
+**Ne yaptık**
+- `README.md`: vitrin sayfası. Tek cümlelik tanıtım, demo bağlantısı, GIF, üç ana sayı; sonra bir incelemecinin soracağı sırayla hikâye: problem → veri ve sınırlar → mimari → temizlik → özellikler → doğrulama → modeller → açıklanabilirlik → stres testi → izleme → nasıl çalıştırılır → yapı → sonraki adımlar.
+- `docs/model_card.md`: modelin kendisi hakkında tek sayfa — kullanım amacı, veri, metrikler, zayıf noktalar, riskler.
+- `docs/architecture.md`: üç Mermaid diyagramı (veri akışı, tarayıcıda bir değerleme, CI/CD) ve tasarım kararları ile bedellerinin tablosu.
+- `src/run_all.py`: 16 pipeline modülünü sırayla çalıştırır; böylece "nasıl çalıştırılır" altı komuta sığar.
+- `data/sample/`: hiçbir şey çalıştırmadan veriye bakmak için 1.000 temizlenmiş ilan.
+- Uygulamanın Hakkında sayfasına küçük bir pipeline diyagramı ve bağlantılar eklendi.
+
+**Neden model kartı**
+Bir modeli, onu kurmamış insanlar kullanır. Model kartı onların sorularını sabit bir sırayla yanıtlar: Ne için? Ne için *değil*? Hangi veri? Ne kadar iyi, kimler için daha kötü? Ne ters gidebilir? Bankalarda bunun resmi hâline model dokümantasyonu denir ve bağımsız bir validasyon ekibi inceler (model risk yönetimi).
+
+**README nasıl yazıldı**
+- Önce sayı, sıfat yok: "doğru" yerine "%61,7'si ±%10 içinde".
+- Her iddia, geldiği üretilmiş rapora bağlantı verir; kontrol edilebilir.
+- En büyük zayıflık (ilan fiyatları) gizlenmedi, üstte duruyor. İncelemeci gerisine daha çok güvenir.
+- "Sonra ne yapardım" bölümü projenin nerede bittiğini bildiğini gösterir.
+
+**Bu adım hakkında dürüst notlar**
+- GIF harita görseli olmadan kaydedildi (derleme makinesi harita resimlerini indiremedi). Canlı uygulamada harita görünür.
+- Demo bağlantısı ancak depo ayarlarında GitHub Pages açıldıktan sonra çalışır.
+
+### Glossary (EN → TR)
+
+| English | Türkçe | Short meaning |
+|---|---|---|
+| model card | model kartı | Short standard description of a model and its limits |
+| intended use | kullanım amacı | What the model is built for |
+| model risk management | model risk yönetimi | A bank's process for controlling the risk of wrong models |
+| model validation | model validasyonu | Independent review of a model before and during use |
+| reproducibility | tekrarlanabilirlik | Someone else can rerun it and get the same numbers |
+| limitation | sınırlama | Something the model or data cannot do |
+| headline number | ana sayı | The one figure a reader should remember |
+| future work | gelecek çalışma | What would be done next |
+
+### Interview questions
+
+1. **Explain your project in one minute.** — A bank must know what the flats behind its mortgages are worth. I built an AVM on 92,967 Polish listings: SQL deduplication, cleaning, location features, LightGBM with a calibrated 80% range, then a stress test on 5,000 loans and a web app where the model runs in the browser. 61.7% of valuations are within 10% on unseen months, against 53.9% for a hedonic regression.
+2. **What is the biggest weakness?** — It learns asking prices, not sale prices. I say so everywhere, added a negotiation-discount parameter, and would retrain on transaction registers.
+3. **What is in a model card and who reads it?** — Purpose, data, metrics by segment, limits, monitoring. Users, validators and auditors read it.
+4. **What would you do with three more months?** — Transaction data, a longer history with a downturn, regional shocks with default probabilities, and scheduled retraining triggered by the monitoring rule.
+5. **Which decision are you most proud of?** — The relative target. Prices rose up to 26% in 11 months; modelling the ratio to last month's city level kept the bias near zero on future months.
+6. **What went wrong during the project?** — A `.gitignore` rule hid my model code from git and CI was red for five steps. I now check CI after each push and test from a fresh clone.
