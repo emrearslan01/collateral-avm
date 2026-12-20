@@ -54,3 +54,29 @@ def test_design_matrix_leaves_out_reference_categories():
     # city-specific slope: the distance appears only in the row of that city
     assert X["centre_km:krakow"].tolist() == [0.0, 5.0]
     assert X.isna().sum().sum() == 0
+
+
+def test_model_matrix_has_fixed_columns_and_one_hot_rows():
+    from src.features.build_features import BOOLEAN_FEATURES, NUMERIC_FEATURES
+    from src.models.common import CATEGORY_VALUES, model_matrix
+
+    row = {column: 1.0 for column in NUMERIC_FEATURES}
+    row.update({column: True for column in BOOLEAN_FEATURES})
+    row.update({"city": "krakow", "building_type": "tenement", "building_material": "brick",
+                "condition": "unknown", "ownership": "condominium"})
+    X = model_matrix(pd.DataFrame([row, {**row, "city": "radom"}]))
+
+    n_one_hot = sum(len(values) for values in CATEGORY_VALUES.values())
+    assert X.shape == (2, len(NUMERIC_FEATURES) + len(BOOLEAN_FEATURES) + n_one_hot)
+    # exactly one city column is 1 in each row
+    city_columns = [c for c in X.columns if c.startswith("city=")]
+    assert X[city_columns].sum(axis=1).tolist() == [1.0, 1.0]
+    assert X.loc[0, "city=krakow"] == 1 and X.loc[1, "city=radom"] == 1
+    assert X.isna().sum().sum() == 0
+
+
+def test_category_values_cover_the_configured_cities():
+    from src.config import load_settings
+    from src.models.common import CATEGORY_VALUES
+
+    assert sorted(CATEGORY_VALUES["city"]) == sorted(load_settings()["cities"])

@@ -774,3 +774,131 @@ EDA'daki ham farklarla karşılaştır: asansör "+%27" → +%4, depo "−%14" �
   A: It is the model a validator can read line by line, it shows how much the complex model really adds, and if the complex model were only slightly better, the bank should prefer the simple one.
 - Q: How do you know the baseline does not overfit?
   A: PPE10 is 53.9% on train, 54.3% on validation and 53.9% on test.
+
+## Step 7 — Random Forest and LightGBM with Optuna
+
+### English
+
+**What we built**
+- `model_matrix()` in `src/models/common.py`: the numeric input table for tree models — 22 numbers, 10 booleans as 0/1, and 5 categories one-hot encoded with a **fixed** list of values (59 columns).
+- `src/models/train_ml.py`: trains a Random Forest, tunes LightGBM with Optuna (40 trials), logs everything to MLflow, runs the spatial check, and prints the comparison with the baseline.
+
+**Results on the test months**
+
+| Model | MAPE | MdAPE | PPE10 | PPE20 | Bias | Train PPE10 |
+|---|---|---|---|---|---|---|
+| Hedonic baseline | 11.18% | 9.14% | 53.9% | 85.1% | +1.43% | 53.9% |
+| Random Forest | 9.75% | 7.79% | 60.8% | 89.4% | +0.47% | 90.5% |
+| **LightGBM** | **9.38%** | **7.55%** | **62.0%** | **90.6%** | −0.64% | 85.0% |
+
+LightGBM beats the baseline by 8 points of PPE10 (the "done when" criterion). In unseen districts (spatial CV) it reaches 51.3% PPE10 against 45.5% for the baseline.
+
+**How the two models work (one sentence each)**
+- *Random Forest:* many deep decision trees, each trained on a random sample of rows and features; the prediction is their average. Averaging cancels the errors of single trees.
+- *Gradient boosting (LightGBM):* trees are built one after another; each new tree predicts the errors that the previous trees still make, and a small fraction of it (the learning rate) is added.
+
+Both find interactions on their own (for example "distance to centre matters in Kraków but not in Łódź"), which the linear model needed hand-made columns for.
+
+**Tuning with Optuna**
+Optuna proposes a set of hyper-parameters, we train on `train`, measure the error on `valid`, and Optuna uses the results so far to propose better candidates (TPE sampler, seed 42). Best values: `learning_rate` 0.048, `num_leaves` 58, `min_child_samples` 29, `subsample` 0.86, `colsample_bytree` 0.54, 1,495 trees.
+
+*Early stopping* chooses the number of trees: training stops when the validation error has not improved for 100 rounds.
+
+**A deliberate trade-off: model size**
+A first search up to 255 leaves found a model with 62.4% PPE10 — but 38 MB. The app loads three such models in the browser. Limiting the search to 63 leaves and 1,500 rounds gives 62.0% at 8 MB. Giving up 0.4 points for a model that is five times smaller is the right trade for this project, and the code comment says so.
+
+**Train 85% vs test 62% — is that overfitting?**
+The training score of a boosted model is always far better than its test score, because the trees partly memorise the training rows; many listings in one new building are near-copies of each other. What matters is that validation (64.0%) and test (62.0%) are close to each other and well above the baseline. The validation month — not the training score — chose the settings.
+
+**Why one-hot with a fixed list?**
+LightGBM can handle categories natively, but the model will be exported to ONNX and rebuilt feature-by-feature in JavaScript. A plain numeric matrix with a fixed column order is the same in Python, ONNX and the browser. The categories are small (15 cities at most), so one-hot costs nothing.
+
+**Key code**
+
+```python
+model.fit(X["train"], y["train"], eval_X=X["valid"], eval_y=y["valid"], eval_metric="l1",
+          callbacks=[lgb.early_stopping(100, verbose=False)])
+```
+
+```python
+def objective(trial):
+    params = {"learning_rate": trial.suggest_float("learning_rate", 0.03, 0.10, log=True), ...}
+    model = fit_lightgbm(X, y, params, settings)
+    return mean_absolute_error_on_valid      # Optuna minimises this
+```
+
+**Alternatives rejected**
+- *Grid search:* 6 parameters × 5 values = 15,625 trainings. Optuna finds a good region in 40.
+- *XGBoost / CatBoost:* similar accuracy; LightGBM is fast, has quantile loss built in (step 8) and a maintained ONNX converter.
+- *Tuning on the test set:* then the test score would no longer be an honest estimate.
+- *Retraining on train + validation before testing:* a common final step, skipped to keep one clear rule — the model never sees data after March 2024.
+
+### Türkçe
+
+**Ne yaptık**
+- `src/models/common.py` içinde `model_matrix()`: tree modelleri için sayısal girdi tablosu — 22 sayı, 0/1 olarak 10 boolean ve **sabit** değer listesiyle one-hot encode edilmiş 5 kategori (59 kolon).
+- `src/models/train_ml.py`: Random Forest eğitir, LightGBM'i Optuna ile tune eder (40 trial), her şeyi MLflow'a loglar, spatial check'i çalıştırır ve baseline ile karşılaştırmayı yazdırır.
+
+**Test aylarındaki sonuçlar**
+
+| Model | MAPE | PPE10 | PPE20 | Bias |
+|---|---|---|---|---|
+| Hedonic baseline | %11,18 | %53,9 | %85,1 | +%1,43 |
+| Random Forest | %9,75 | %60,8 | %89,4 | +%0,47 |
+| **LightGBM** | **%9,38** | **%62,0** | **%90,6** | −%0,64 |
+
+LightGBM baseline'ı PPE10'da 8 puan geçiyor ("done when" kriteri). Görülmemiş semtlerde (spatial CV) PPE10 %51,3; baseline %45,5.
+
+**İki model nasıl çalışır**
+- *Random Forest:* her biri satırların ve feature'ların rastgele bir örneğiyle eğitilen çok sayıda derin karar ağacı; tahmin bunların ortalamasıdır. Ortalama almak tek tek ağaçların hatalarını söndürür.
+- *Gradient boosting (LightGBM):* ağaçlar sırayla kurulur; her yeni ağaç öncekilerin hâlâ yaptığı hatayı tahmin eder ve küçük bir kısmı (learning rate) eklenir.
+
+İkisi de interaction'ları kendisi bulur (ör. "merkeze uzaklık Krakov'da önemli, Łódź'da değil"); lineer modelde bunun için elle kolon üretmiştik.
+
+**Optuna ile tuning**
+Optuna bir hyper-parameter seti önerir; `train` üzerinde eğitir, `valid` üzerinde hatayı ölçeriz; Optuna o ana kadarki sonuçlara bakıp daha iyi adaylar önerir (TPE sampler, seed 42). *Early stopping* ağaç sayısını seçer: validation hatası 100 tur boyunca iyileşmezse eğitim durur.
+
+**Bilinçli bir trade-off: model boyutu**
+255 leaf'e kadar yapılan ilk arama %62,4 PPE10 veren ama 38 MB olan bir model buldu. App bu modellerden üçünü browser'da yükleyecek. Aramayı 63 leaf ve 1.500 tur ile sınırlamak 8 MB'da %62,0 veriyor. Beş kat küçük model için 0,4 puandan vazgeçmek bu proje için doğru tercih.
+
+**Train %85, test %62 — overfitting mi?**
+Boosted modelin training skoru her zaman test skorundan çok iyidir, çünkü ağaçlar training satırlarını kısmen ezberler; aynı yeni binadaki ilanlar birbirinin neredeyse kopyasıdır. Önemli olan validation (%64,0) ile test'in (%62,0) birbirine yakın ve baseline'ın epey üstünde olması. Ayarları training skoru değil, validation ayı seçti.
+
+**Neden sabit listeyle one-hot?**
+LightGBM kategorileri kendisi işleyebilir, ama model ONNX'e export edilecek ve feature'lar JavaScript'te yeniden kurulacak. Kolon sırası sabit, düz sayısal bir matris Python'da, ONNX'te ve browser'da aynıdır.
+
+**Reddedilen alternatifler**
+- *Grid search:* 6 parametre × 5 değer = 15.625 eğitim. Optuna iyi bölgeyi 40 denemede buluyor.
+- *XGBoost / CatBoost:* benzer doğruluk; LightGBM hızlı, quantile loss hazır (8. adım) ve ONNX converter'ı bakımlı.
+- *Test seti üzerinde tuning:* o zaman test skoru dürüst bir tahmin olmaktan çıkar.
+- *Test öncesi train + validation ile yeniden eğitim:* yaygın bir son adım; "model Mart 2024'ten sonraki veriyi hiç görmez" kuralı net kalsın diye yapılmadı.
+
+### Glossary (EN → TR)
+
+| Term | Türkçe |
+|---|---|
+| Decision tree | Karar ağacı |
+| Ensemble | Topluluk modeli (birçok modelin birleşimi) |
+| Bagging | Rastgele örneklerle eğitilen modellerin ortalaması |
+| Gradient boosting | Hataları sırayla düzelten ağaçlar |
+| Hyper-parameter | Eğitimden önce seçilen ayar |
+| Learning rate | Öğrenme oranı |
+| Early stopping | Erken durdurma |
+| Hyper-parameter tuning | Ayar arama |
+| Trial | Deneme |
+| Model size budget | Model boyutu bütçesi |
+
+### Interview questions
+
+- Q: What is the difference between Random Forest and gradient boosting?
+  A: A forest trains many trees independently on random samples and averages them, which mainly reduces variance. Boosting trains trees in sequence, each one correcting the remaining error, which mainly reduces bias. Boosting usually wins on tabular data but needs more careful tuning.
+- Q: How did you tune LightGBM without touching the test set?
+  A: Optuna trained on the training months and minimised the error on the validation month, with early stopping on the same month. The test months were scored once, after the settings were fixed.
+- Q: Your training PPE10 is 85% and the test PPE10 is 62%. Is the model overfitted?
+  A: The gap shows memorisation of training rows, which is normal for boosting. Overfitting in the harmful sense would mean that a simpler model does better out of sample. It does not: validation and test are close, and both are 8–10 points above the linear baseline.
+- Q: Why did you restrict the hyper-parameter search?
+  A: Because the model has to run in a browser. The unrestricted best model was 38 MB for +0.4 points of PPE10; the restricted one is 8 MB. Deployment constraints are part of model selection.
+- Q: Why does the tree model beat the hedonic regression by so much?
+  A: It captures non-linear effects and interactions automatically — size, age and location effects that differ by city and neighbourhood — which a linear model needs to be told about one by one.
+- Q: What does early stopping do?
+  A: It watches the validation error while trees are added and stops when it has not improved for 100 rounds, then keeps the best number of trees. It prevents adding trees that only fit noise.

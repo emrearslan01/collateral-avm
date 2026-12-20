@@ -16,7 +16,8 @@ happens to the bank's loan-to-value risk if prices fall?
 | 4 | EDA notebook with written observations ([notebooks/01_eda.ipynb](notebooks/01_eda.ipynb)) | done |
 | 5 | Feature table: H3 cells, out-of-fold target encoding, city price level, time split | done |
 | 6 | Time-split validation + hedonic baseline: test PPE10 53.9% ([coefficients](docs/baseline_coefficients.md)) | done |
-| 7–16 | ML models, stress test, monitoring, web app, docs | to do |
+| 7 | Random Forest + LightGBM (Optuna): test PPE10 62.0% vs 53.9% baseline | done |
+| 8–16 | Quantile models, evaluation, stress test, monitoring, web app, docs | to do |
 
 ## Data
 
@@ -41,6 +42,7 @@ python -m src.clean.clean           # remove impossible rows, fill missing value
 python -m src.clean.quality_report  # docs/data_quality.md
 python -m src.features.build_features # data/processed/features.parquet
 python -m src.models.train_baseline  # hedonic regression, logged to MLflow
+python -m src.models.train_ml        # Random Forest + LightGBM with Optuna (about 5 minutes)
 pytest -q
 ```
 

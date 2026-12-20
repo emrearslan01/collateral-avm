@@ -81,3 +81,12 @@ paths_models: models          # trained model files (gitignored)
 mlflow:
   tracking_uri: sqlite:///mlflow.db   # local database; view with: mlflow ui --backend-store-uri sqlite:///mlflow.db
   experiment: collateral-avm
+models:
+  random_forest:
+    n_estimators: 300
+    min_samples_leaf: 3
+    max_features: 0.5
+  lightgbm:
+    optuna_trials: 40
+    max_rounds: 1500           # upper limit; early stopping picks the real number
+    early_stopping_rounds: 100
