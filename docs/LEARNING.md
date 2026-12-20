@@ -1566,3 +1566,93 @@ Bu adımlardan biri azıcık farklı olursa uygulama hata vermeden yanlış değ
 4. **How is target encoding done in the browser for a location never seen in training?** — The table stores sum and count per cell. The same smoothing formula with count = 0 returns the parent cell's value, and for an unknown parent the city value.
 5. **Why store sum and count, not the final encoded value?** — The smoothed value depends on the parent, and the district value depends on the city. Storing the raw parts lets the browser run the exact same formula as Python.
 6. **What can the browser version not do?** — Exact SHAP, and it does not know real distances to schools or shops; it uses neighbourhood medians.
+
+---
+
+## Step 14 — The web app
+
+### English
+
+**What we built** (`app/`, React 18 + Vite)
+- `src/lib/features.js`: builds the 59 model inputs from a flat's raw data — the JavaScript twin of `build_features.py` + `model_matrix`.
+- `src/lib/model.js`: loads the three ONNX files with `onnxruntime-web` and values flats.
+- `src/lib/stress.js`: the stress-test arithmetic — the twin of `run_scenario`.
+- `src/lib/format.js`, `src/lib/data.js`: PLN formatting; loading the JSON files once.
+- `src/pages/`: six screens — Value an apartment, Market map, Model performance, Portfolio stress test, Monitoring, About.
+- `src/lib/model.test.js` (Vitest): 6 tests. The important one: for 20 test flats the browser code gives the same q10/q50/q90 as Python within 0.5%. Also: same H3 cell, same neighbourhood encoding, fallback for an unknown location, and the three Python stress scenarios.
+- `.github/workflows/tests.yml`: a second job runs `npm test` and `npm run build`.
+
+**How the app is organised**
+- *Logic and screens are separated.* Everything that calculates lives in `src/lib/` as plain functions with no React inside. That is why the same code runs in the test (Node) and in the browser.
+- *HashRouter:* the page is in the part of the address after `#` (`…/#/stress`). GitHub Pages only serves files; with normal paths a reload on `/stress` would give a 404.
+- *`base: "./"`* in `vite.config.js`: all paths are relative, so the app works under any address (`user.github.io/repo/`).
+- *State:* each page keeps its inputs in `useState`; `useEffect` re-values the flat when an input changes; `useMemo` recalculates the stress test only when a slider moves.
+
+**"What moves this value" — why it is not SHAP**
+TreeSHAP cannot run inside ONNX. Instead the app values the flat six times in one call: once as it is, and once per group (neighbourhood, size, building, floor, condition) with that group replaced by the city-typical value. The bar is the difference in value per m². It is honest about its limits: the bars do not add up, because inputs interact. Exact SHAP examples are shown on the Model performance page.
+
+**Chart decisions**
+- One colour job per chart: grey = context (baselines, today), blue = the thing to look at; blue/red only for up/down; green/amber/red only for status, always with a text label.
+- No dual axes. Coverage and PPE10 share one % axis.
+- Every chart has a tooltip and a table or direct labels nearby, so no number depends on colour alone.
+- Map: one-hue scale for price (light = cheap, dark = expensive), two hues around grey for "below/above the city median".
+
+**Things that surprised us**
+- The parity test passed on the first run — because step 13 exported the raw sums and counts, and the JS code repeats the same formula rather than a "similar" one.
+- Vite bundles the onnxruntime WebAssembly file by itself (15 MB raw, 3.9 MB gzipped). It is larger than all three models together.
+- The typical Warsaw flat placed at the city-centre point is valued 17.5% above the city level: location dominates, as SHAP said.
+
+### Türkçe
+
+**Ne yaptık** (`app/`, React 18 + Vite)
+- `src/lib/features.js`: dairenin ham verisinden 59 model girdisini kurar — `build_features.py` + `model_matrix`'in JavaScript ikizi.
+- `src/lib/model.js`: üç ONNX dosyasını `onnxruntime-web` ile yükler ve daireleri değerler.
+- `src/lib/stress.js`: stres testi hesabı — `run_scenario`'nun ikizi.
+- `src/lib/format.js`, `src/lib/data.js`: PLN biçimlendirme; JSON dosyalarını bir kez yükleme.
+- `src/pages/`: altı ekran — Daire değerle, Piyasa haritası, Model performansı, Portföy stres testi, İzleme, Hakkında.
+- `src/lib/model.test.js` (Vitest): 6 test. En önemlisi: 20 test dairesi için tarayıcı kodu Python ile aynı q10/q50/q90 değerlerini %0,5 içinde veriyor. Ayrıca: aynı H3 hücresi, aynı mahalle kodlaması, bilinmeyen konum için yedek değer ve üç Python stres senaryosu.
+- `.github/workflows/tests.yml`: ikinci bir iş `npm test` ve `npm run build` çalıştırır.
+
+**Uygulama nasıl düzenlendi**
+- *Mantık ve ekranlar ayrı.* Hesap yapan her şey `src/lib/` içinde, React içermeyen düz fonksiyonlar. Aynı kodun hem testte (Node) hem tarayıcıda çalışmasının sebebi bu.
+- *HashRouter:* sayfa, adresin `#` sonrasındaki kısmında (`…/#/stress`). GitHub Pages yalnızca dosya sunar; normal yollarla `/stress` üzerinde yenileme 404 verirdi.
+- `vite.config.js` içinde *`base: "./"`*: tüm yollar göreli, uygulama her adres altında çalışır.
+- *Durum (state):* her sayfa girdilerini `useState` ile tutar; `useEffect` girdi değişince daireyi yeniden değerler; `useMemo` stres testini yalnızca kaydırıcı oynayınca yeniden hesaplar.
+
+**"Bu değeri ne etkiliyor" — neden SHAP değil**
+TreeSHAP ONNX içinde çalışmaz. Bunun yerine uygulama daireyi tek çağrıda altı kez değerler: bir kez olduğu gibi, bir kez de her grup (mahalle, büyüklük, bina, kat, durum) şehrin tipik değeriyle değiştirilmiş olarak. Çubuk, m² başına değerdeki farktır. Sınırını açıkça söyler: girdiler birbirini etkilediği için çubuklar toplanmaz. Kesin SHAP örnekleri Model performansı sayfasında.
+
+**Grafik kararları**
+- Her grafikte rengin tek işi var: gri = bağlam (temel modeller, bugün), mavi = bakılacak şey; mavi/kırmızı yalnızca artı/eksi; yeşil/sarı/kırmızı yalnızca durum için ve her zaman yazıyla birlikte.
+- Çift eksen yok. Kapsama ve PPE10 aynı % eksenini paylaşır.
+- Her grafiğin ipucu kutusu ve yanında tablo ya da doğrudan etiket var; hiçbir sayı yalnızca renge bağlı değil.
+- Harita: fiyat için tek renk ölçeği (açık = ucuz, koyu = pahalı), "şehir medyanının altı/üstü" için gri etrafında iki renk.
+
+**Bizi şaşırtanlar**
+- Eşdeğerlik testi ilk çalıştırmada geçti — çünkü adım 13 ham toplamları ve sayıları dışa aktardı, JS kodu da "benzer" değil aynı formülü tekrarlıyor.
+- Vite, onnxruntime WebAssembly dosyasını kendisi paketliyor (ham 15 MB, gzip ile 3,9 MB). Üç modelin toplamından büyük.
+- Şehir merkezine konan tipik Varşova dairesi şehir seviyesinin %17,5 üstünde değerleniyor: SHAP'in dediği gibi konum baskın.
+
+### Glossary (EN → TR)
+
+| English | Türkçe | Short meaning |
+|---|---|---|
+| component | bileşen | A reusable piece of a React screen |
+| state | durum | Values a component remembers between renders |
+| hook | hook | A React function such as `useState`, `useEffect` |
+| bundler | paketleyici | Tool (Vite) that turns source files into files for the browser |
+| WebAssembly (wasm) | WebAssembly | Fast binary code that browsers can run |
+| client-side | istemci tarafı | Runs in the user's browser, not on a server |
+| hash routing | hash yönlendirme | Page chosen by the part of the address after `#` |
+| unit test | birim testi | A test of one small piece of code |
+| tooltip | ipucu kutusu | The small box shown when you hover over a mark |
+| what-if analysis | "ne olurdu" analizi | Change one input and see how the result changes |
+
+### Interview questions
+
+1. **Why does the model run in the browser and not behind an API?** — A static site costs nothing, never sleeps and needs no maintenance; the flat's data stays with the user. The price: a 6 MB download and no exact SHAP.
+2. **How do you know the app shows the same value as your Python model?** — A Vitest test values 20 held-out flats in JavaScript and compares with Python's stored predictions; it fails above 0.5%. It runs in GitHub Actions on every push.
+3. **Why separate `lib/` from `pages/`?** — Pure functions are easy to test and to explain. The screens only collect inputs and draw results.
+4. **Why is your in-app explanation not SHAP, and is that a problem?** — SHAP needs the tree structure and is not available in ONNX. The what-if comparison answers a simpler question ("versus the typical flat") and says so; exact SHAP is precomputed for examples.
+5. **How does the stress slider react instantly for 5,000 loans?** — The loan book is 5,000 rows of four numbers; one pass through it is well under a millisecond, so it is simply recomputed on every move.
+6. **What did you do for accessibility?** — Text labels beside every status colour, tables next to charts, keyboard-focus outlines, form labels, and a layout that works at phone width.
