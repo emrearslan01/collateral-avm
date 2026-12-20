@@ -22,3 +22,7 @@ app/dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Trained models and MLflow database
+models/
+mlflow.db
