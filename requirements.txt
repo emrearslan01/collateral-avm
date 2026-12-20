@@ -16,3 +16,6 @@ h3==4.5.1
 scikit-learn==1.10.0
 mlflow==3.18.2
 joblib==1.6.0
+# step 7: gradient boosting and hyper-parameter search
+lightgbm==4.7.0
+optuna==5.1.0
