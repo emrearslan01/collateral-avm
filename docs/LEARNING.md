@@ -1026,3 +1026,112 @@ Ham interval validation fiyatlarının %80'i yerine sadece %72,6'sını kapsıyo
   A: As a conservatism lever: compute LTV on the lower bound for risk decisions, and send flats with a very wide interval to a human valuer instead of trusting the model.
 - Q: Why can quantiles cross and how do you handle it?
   A: The three quantiles are separate models, so for a rare row the 10% prediction can exceed the 50% one. I sort the three predictions per row, a standard and harmless fix.
+
+## Step 9 — Evaluation and error analysis
+
+### English
+
+**What we built**
+- The report part of `src/models/evaluate.py`: it joins the test listings with every model's saved predictions and writes `docs/model_results.md` plus four charts in `docs/img/`.
+- `notebooks/02_model_comparison.ipynb`: the same results as a guided tour, plus an error histogram and an interval-quality check.
+
+**How the code is organised**
+- `load_test_predictions()` — one table: test listings, their features, and one `pred_<model>` column per model.
+- `add_segments()` — adds the groups for the error analysis (price segment, age group, area group, city size).
+- `metrics_by_group(table, column)` — the same seven numbers for each group: MAPE, MdAPE, PPE10, bias, coverage, interval width. Every table in the report is one call of this function.
+
+**What we learned about the model**
+
+| Finding | Evidence (test months) |
+|---|---|
+| LightGBM is best | PPE10 62.0% vs 60.8% (RF) and 53.9% (baseline) |
+| Luxury flats are undervalued | Top 5% by price: bias −9.1%, PPE10 44.0%, coverage only 70.1% |
+| Cheap flats are slightly overvalued | Cheapest 20%: bias +2.7% |
+| Pre-war buildings are hard | Before 1945: PPE10 48.5%; tenements 50.2% |
+| Large flats are hard | Over 70 m²: PPE10 about 50% vs 65% for 35–50 m² |
+| Small cities are *not* much worse | Small 58.5%, large 63.2% |
+| Missing data costs accuracy | Build year not stated: PPE10 55.6% vs 63.2% |
+| The interval is honest by city | Coverage 75.7%–84.5% in all 15 cities |
+| The interval is informative | Median error rises from 5.5% (narrowest tenth) to 11.7% (widest tenth) |
+
+**Why over-valuing cheap and under-valuing expensive flats is expected**
+The model only sees listed attributes. Two flats with identical attributes but different finish have different prices; the model predicts something in between. So truly expensive flats are predicted too low and cheap ones too high — *regression to the mean*. It is a property of missing information, not a bug. For a bank it is the safer direction on expensive collateral.
+
+**Why error analysis matters more than the headline number**
+"PPE10 = 62%" says how good the model is on average. A risk manager needs to know *where it must not be trusted*. The answer here is concrete: luxury flats, pre-war buildings, flats over 70 m², and any valuation with a wide interval go to a human valuer.
+
+**Key code**
+
+```python
+table["price_segment"] = pd.qcut(table["price"], [0, 0.2, 0.4, 0.6, 0.8, 0.95, 1.0], labels=[...])
+```
+
+`qcut` cuts by quantiles (equal shares of listings), `cut` by fixed borders (years, m²).
+
+**Alternatives rejected**
+- *Only an overall table:* hides the luxury bias completely (the overall bias is −0.6%).
+- *R² as the main metric:* on a relative target it is hard to interpret; percentage errors are what users ask about.
+- *Segments by predicted price instead of actual price:* useful in production (the actual price is unknown), but for diagnosing the model the actual price shows the bias more clearly. The interval-width check covers the production view.
+
+### Türkçe
+
+**Ne yaptık**
+- `src/models/evaluate.py` dosyasının rapor kısmı: test ilanlarını her modelin kaydedilmiş tahminleriyle birleştirir, `docs/model_results.md` ve `docs/img/` içine dört grafik yazar.
+- `notebooks/02_model_comparison.ipynb`: aynı sonuçlar adım adım; ek olarak hata histogramı ve interval kalite kontrolü.
+
+**Kod nasıl düzenlendi**
+- `load_test_predictions()` — tek tablo: test ilanları, feature'ları ve model başına bir `pred_<model>` kolonu.
+- `add_segments()` — hata analizi grupları (fiyat segmenti, yaş grubu, alan grubu, şehir büyüklüğü).
+- `metrics_by_group(table, column)` — her grup için aynı yedi sayı. Rapordaki her tablo bu fonksiyonun tek bir çağrısıdır.
+
+**Model hakkında öğrendiklerimiz**
+
+| Bulgu | Kanıt (test ayları) |
+|---|---|
+| En iyi model LightGBM | PPE10 %62,0; RF %60,8; baseline %53,9 |
+| Lüks daireler düşük değerleniyor | Fiyata göre üst %5: bias −%9,1, PPE10 %44,0, coverage sadece %70,1 |
+| Ucuz daireler biraz yüksek değerleniyor | En ucuz %20: bias +%2,7 |
+| Savaş öncesi binalar zor | 1945 öncesi: PPE10 %48,5; tenement %50,2 |
+| Büyük daireler zor | 70 m² üstü: PPE10 ~%50; 35–50 m² için %65 |
+| Küçük şehirler çok daha kötü *değil* | Küçük %58,5, büyük %63,2 |
+| Eksik veri doğruluğu düşürüyor | Yapım yılı yazılmamış: PPE10 %55,6 (yazılmış: %63,2) |
+| Interval şehir bazında dürüst | 15 şehrin hepsinde coverage %75,7–84,5 |
+| Interval bilgi taşıyor | Medyan hata en dar onda birde %5,5, en geniş onda birde %11,7 |
+
+**Ucuzun yüksek, pahalının düşük değerlenmesi neden beklenir**
+Model sadece ilandaki özellikleri görür. Özellikleri aynı ama iç tasarımı farklı iki dairenin fiyatı farklıdır; model ikisinin arasında bir değer tahmin eder. Bu yüzden gerçekten pahalı daireler düşük, ucuzlar yüksek tahmin edilir — *regression to the mean*. Bu bir bug değil, eksik bilginin sonucudur. Banka için pahalı teminatta bu daha güvenli yöndür.
+
+**Hata analizi neden başlık sayısından önemli**
+"PPE10 = %62" modelin ortalamada ne kadar iyi olduğunu söyler. Risk yöneticisi modelin *nerede güvenilmemesi gerektiğini* bilmek ister. Buradaki cevap somut: lüks daireler, savaş öncesi binalar, 70 m² üstü daireler ve geniş interval'lı her değerleme uzman değerleyiciye gider.
+
+**Önemli kod**
+`qcut` quantile'lara göre (eşit ilan payları), `cut` sabit sınırlara göre (yıl, m²) böler.
+
+**Reddedilen alternatifler**
+- *Sadece genel tablo:* lüks bias'ını tamamen gizler (genel bias −%0,6).
+- *Ana metrik olarak R²:* göreli target üzerinde yorumlaması zor; kullanıcıların sorduğu yüzde hatadır.
+
+### Glossary (EN → TR)
+
+| Term | Türkçe |
+|---|---|
+| Error analysis | Hata analizi |
+| Segment | Alt grup |
+| Regression to the mean | Ortalamaya dönüş |
+| Undervaluation / overvaluation | Düşük / yüksek değerleme |
+| Luxury segment | Lüks segment |
+| Human valuer (appraiser) | Uzman değerleyici (ekspertiz) |
+| Headline metric | Başlık metriği |
+
+### Interview questions
+
+- Q: Where does your model perform worst, and what would you do about it?
+  A: Luxury flats (bias −9%, PPE10 44%), pre-war buildings and flats above 70 m². In production I would route these, and any valuation with a wide interval, to a human valuer. To improve the model I would need data on finish and condition, for example from listing text or photos.
+- Q: Why does the model undervalue expensive flats?
+  A: Regression to the mean. Price differences caused by things not in the data cannot be predicted, so predictions are pulled towards the typical price for the listed attributes.
+- Q: The overall bias is −0.6%. Is the model unbiased?
+  A: On average yes, but the average hides opposite errors: +2.7% for the cheapest fifth and −9.1% for the top 5%. That is why I report metrics by segment.
+- Q: How do you know your prediction interval is useful and not just correct on average?
+  A: I grouped test flats by interval width. The median error grows steadily from 5.5% in the narrowest tenth to 11.7% in the widest, so a wide interval really flags a hard valuation.
+- Q: Why are small cities not much worse than Warsaw?
+  A: The target is relative to each city's own price level, and neighbourhood encodings fall back to district and city averages, so a city with few listings still gets a sensible level.
