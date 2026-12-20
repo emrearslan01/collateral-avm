@@ -2,7 +2,7 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Loading, LoadError, TooltipBox } from "../components/Common.jsx";
 import { useData } from "../lib/data.js";
-import { number, pct, signedPct } from "../lib/format.js";
+import { pct, signedPct } from "../lib/format.js";
 
 const FEATURE_LABELS = {
   area_m2: "Area", rooms: "Rooms", building_age: "Building age", floor: "Floor", centre_distance_km: "Distance to centre",
@@ -48,19 +48,19 @@ export default function Monitoring() {
         <section className="card">
           <h2>Accuracy and range coverage after training</h2>
           <div className="legend" style={{ marginTop: 0 }}>
-            <span><i className="swatch" style={{ background: "#f47230" }} />Inside the 80% range</span>
-            <span><i className="swatch" style={{ background: "#257de0" }} />Within ±10%</span>
+            <span><i className="swatch" style={{ background: "#c7772e" }} />Inside the 80% range</span>
+            <span><i className="swatch" style={{ background: "#0f7a5a" }} />Within ±10%</span>
           </div>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={performance} margin={{ top: 8, right: 24, bottom: 0, left: 0 }}>
-              <CartesianGrid stroke="#e8ecf0" vertical={false} />
-              <XAxis dataKey="valuation_month" tickLine={false} axisLine={{ stroke: "#c3cbd5" }} padding={{ left: 40, right: 40 }} />
+              <CartesianGrid stroke="#e9e3d6" vertical={false} />
+              <XAxis dataKey="valuation_month" tickLine={false} axisLine={{ stroke: "#cfc7b6" }} padding={{ left: 40, right: 40 }} />
               <YAxis domain={[40, 100]} tickLine={false} axisLine={false} width={40} tickFormatter={(value) => `${value}%`} />
-              <ReferenceLine y={80} stroke="#8c97a3" strokeDasharray="4 4" label={{ value: "coverage target 80%", position: "insideTopRight", fontSize: 12, fill: "#5b6672" }} />
+              <ReferenceLine y={80} stroke="#9a9282" strokeDasharray="4 4" label={{ value: "coverage target 80%", position: "insideTopRight", fontSize: 12, fill: "#6b655b" }} />
               <Tooltip content={({ active, payload, label }) => active && payload?.length ? (
                 <TooltipBox title={label} rows={payload.map((item) => [item.name, pct(item.value)])} />) : null} />
-              <Line name="Inside the 80% range" dataKey="coverage_pct" stroke="#f47230" strokeWidth={2} dot={{ r: 4 }} isAnimationActive={false} />
-              <Line name="Within ±10%" dataKey="ppe10_pct" stroke="#257de0" strokeWidth={2} dot={{ r: 4 }} isAnimationActive={false} />
+              <Line name="Inside the 80% range" dataKey="coverage_pct" stroke="#c7772e" strokeWidth={2} dot={{ r: 4 }} isAnimationActive={false} />
+              <Line name="Within ±10%" dataKey="ppe10_pct" stroke="#0f7a5a" strokeWidth={2} dot={{ r: 4 }} isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
         </section>
@@ -68,11 +68,11 @@ export default function Monitoring() {
           <h2>By month</h2>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Month</th><th>Listings</th><th>Within ±10%</th><th>Median error</th><th>Bias</th><th>In range</th></tr></thead>
+              <thead><tr><th>Month</th><th>Within ±10%</th><th>Median error</th><th>Bias</th><th>In range</th></tr></thead>
               <tbody>
                 {performance.map((row) => (
                   <tr key={row.valuation_month}>
-                    <td>{row.valuation_month}</td><td>{number(row.listings)}</td><td>{pct(row.ppe10_pct)}</td>
+                    <td>{row.valuation_month}</td><td>{pct(row.ppe10_pct)}</td>
                     <td>{pct(row.mdape_pct)}</td><td>{signedPct(row.bias_pct, 2)}</td><td>{pct(row.coverage_pct)}</td>
                   </tr>
                 ))}
@@ -92,7 +92,7 @@ export default function Monitoring() {
           Below {thresholds.psi_warning} is stable, {thresholds.psi_warning}–{thresholds.psi_alert} is worth watching, above {thresholds.psi_alert} is a clear shift.
         </p>
         <div className="table-wrap">
-          <table>
+          <table className="dense">
             <thead><tr><th>Input</th>{months.map((month) => <th key={month}>{month.slice(2)}{month > trainEnd ? " *" : ""}</th>)}</tr></thead>
             <tbody>
               {psi.map((row) => (

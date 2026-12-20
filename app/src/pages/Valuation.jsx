@@ -10,7 +10,7 @@ import { loadModels, valueFlats } from "../lib/model.js";
 const LABELS = {
   building_type: { apartmentBuilding: "Apartment building", blockOfFlats: "Block of flats", tenement: "Tenement (old town house)", unknown: "Not stated" },
   building_material: { brick: "Brick", concreteSlab: "Concrete slab", unknown: "Not stated" },
-  condition: { low: "Needs renovation", premium: "Premium finish", unknown: "Standard / not stated" },
+  condition: { low: "Needs renovation", premium: "Premium finish", unknown: "Standard" },
   ownership: { condominium: "Full ownership", cooperative: "Cooperative" },
 };
 const AMENITIES = [["has_elevator", "Elevator"], ["has_balcony", "Balcony"], ["has_parking", "Parking space"],
@@ -91,7 +91,7 @@ function EffectBars({ effects }) {
           <span>{label}</span>
           <div className="effect-track" title={`${label}: ${signedPct(value)}`}>
             <div className="effect-bar" style={{
-              background: value >= 0 ? "#257de0" : "#c9403f",
+              background: value >= 0 ? "#0f7a5a" : "#b4532a",
               left: value >= 0 ? "50%" : `${50 - (50 * Math.abs(value)) / scale}%`,
               width: `${(50 * Math.abs(value)) / scale}%` }} />
             <div className="effect-axis" />
@@ -181,7 +181,7 @@ export default function Valuation() {
             <FlyTo centre={info.centre} />
             <PickLocation onPick={(latitude, longitude) => setForm({ ...form, latitude, longitude })} />
             <CircleMarker center={[form.latitude, form.longitude]} radius={9}
-                          pathOptions={{ color: "#fff", weight: 2, fillColor: "#0f2a47", fillOpacity: 1 }} />
+                          pathOptions={{ color: "#fff", weight: 2, fillColor: "#16241f", fillOpacity: 1 }} />
           </MapContainer>
           <p className="small muted" style={{ marginTop: 8 }}>
             Click the map to move the flat. Position: {form.latitude.toFixed(4)}, {form.longitude.toFixed(4)}.
@@ -277,7 +277,7 @@ export default function Valuation() {
           <h2>What moves this value</h2>
           <p className="small muted">
             Each bar answers: how does the value per m² change compared with the same flat having the typical{" "}
-            {info.label} value for that group? Blue raises the value, red lowers it.
+            {info.label} value for that group? Green raises the value, rust lowers it.
           </p>
           <EffectBars effects={result.effects} />
           <p className="small muted" style={{ marginTop: 12, marginBottom: 0 }}>
