@@ -1253,3 +1253,138 @@ TreeSHAP browser'da ONNX içinde çalışamaz. App bu yüzden (1) örnek dairele
   A: The script asserts that base value plus contributions reproduces the model output for all 5,000 explained rows, to within 1e-4.
 - Q: What did SHAP confirm from the EDA?
   A: The non-linear age effect (new buildings +5 to +15%, older ones a flat −5%), the premium per m² for small flats, and the strong, almost linear effect of the neighbourhood price level.
+
+## Step 11 — Mortgage book and stress test
+
+### English
+
+**What we built**
+- `src/portfolio/build_mortgage_book.py`: 5,000 loans. The collateral is **real** (sampled listings), the loans are **synthetic**. Output: `data/processed/mortgage_book.parquet`.
+- `src/portfolio/stress_test.py`: price-shock scenarios, negotiation-discount sensitivity, a conservative (q10) view and a per-city breakdown → `docs/stress_test.md` and `stress_results.json`.
+- `notebooks/03_stress_test.ipynb`: the same analysis with charts and comments.
+
+**How the book is built**
+1. *Collateral:* listings first seen between 2023-08 and 2024-03 that were still listed after March 2024. They come "from earlier months", and the model never trained on them (their valuation month lies in the validation/test period), so the revaluation is out-of-sample. 8,856 qualify; 5,000 are sampled with seed 42.
+2. *Loans:* origination month = first-seen month; origination value = first asking price; origination LTV from a triangular distribution (50%–90%, most likely 80%); annuity loan at 7.5% over 20, 25 or 30 years.
+3. *Balance today* (2024-06) from the annuity formula.
+4. *Value today:* the AVM (q10, median, q90) with June 2024 market inputs.
+
+**The annuity balance**
+
+```python
+r = annual_rate / 12
+balance = loan * ((1 + r)**n - (1 + r)**k) / ((1 + r)**n - 1)    # n = term, k = payments made
+```
+
+A test compares this formula with a month-by-month schedule (add interest, subtract the instalment).
+
+**The stress test**
+
+```python
+stressed_value = avm_value * (1 - negotiation_discount) * (1 + price_shock)
+ltv            = outstanding_balance / stressed_value
+shortfall      = max(0, outstanding_balance - stressed_value)
+```
+
+**Results** (exposure 3.04 bn PLN, AVM median value, no discount)
+
+| Price shock | Portfolio LTV | Loans > 80% LTV | Loans > 100% LTV | Shortfall |
+|---|---|---|---|---|
+| none | 74.0% | 30.0% | 152 | 13 m PLN |
+| −10% | 82.2% | 53.8% | 556 | 41 m PLN |
+| **−15%** | 87.1% | **66.1%** | 936 | 71 m PLN |
+| −20% | 92.5% | 77.9% | 1,498 | 121 m PLN |
+| −30% | 105.7% | 92.5% | 2,989 | 304 m PLN |
+
+**What to take away**
+- *Shortfall is convex.* Doubling the shock from 15% to 30% multiplies the shortfall by four: more loans cross 100% and the gap on each grows.
+- *The negotiation discount is a second shock.* A 5% discount moves "loans above 80% LTV" from 30.0% to 41.5% before any stress — exactly like a 5% price fall.
+- *Valuing at q10* is roughly a 15% haircut: 63.6% of loans above 80% LTV with no shock.
+- *Why 152 loans are above 100% LTV with no shock at all:* the bank lent against the asking price; the AVM values some of those flats well below it. That is model disagreement, not a market move — and the reason to look at intervals.
+- *Shortfall ≠ expected loss.* A loss also needs the borrower to default. Shortfall is the uncovered amount if all such borrowers defaulted (loss given default at 100% default rate, before costs).
+
+**Honest limits**
+- The book is very young (0–10 months), so there is almost no amortisation and LTVs are high. A real book has many old, well-amortised loans.
+- The collateral pool is flats that stayed on the market for months — likelier to be overpriced. This is conservative for the bank's view.
+- One uniform shock for all cities. Real downturns differ by city and segment.
+
+**Alternatives rejected**
+- *Sampling collateral from training listings:* the model has seen their prices, so the revaluation would look more accurate than it is.
+- *Simulating defaults (PD) as well:* outside the project scope, which is collateral value. The output here is what a credit-risk model would take as an input (LTV → LGD).
+- *Linear amortisation:* Polish mortgages are mostly annuity loans (equal instalments).
+
+### Türkçe
+
+**Ne yaptık**
+- `src/portfolio/build_mortgage_book.py`: 5.000 kredi. Teminatlar **gerçek** (örneklenen ilanlar), krediler **sentetik**.
+- `src/portfolio/stress_test.py`: fiyat şoku senaryoları, negotiation discount duyarlılığı, temkinli (q10) görünüm ve şehir kırılımı → `docs/stress_test.md`.
+- `notebooks/03_stress_test.ipynb`: aynı analiz, grafikler ve yorumlarla.
+
+**Book nasıl kuruldu**
+1. *Teminat:* 2023-08 ile 2024-03 arasında ilk kez görülen ve Mart 2024'ten sonra hâlâ ilanda olan daireler. "Önceki aylardan" geliyorlar ve model onlarla hiç eğitilmedi (valuation month'ları validation/test döneminde); yani yeniden değerleme out-of-sample. 8.856 ilan uygun; seed 42 ile 5.000'i seçildi.
+2. *Krediler:* origination ayı = ilk görülme ayı; origination değeri = ilk ilan fiyatı; origination LTV triangular dağılımdan (%50–90, en olası %80); 20, 25 ya da 30 yıl vadeli, %7,5 faizli annuity kredi.
+3. *Bugünkü bakiye* (2024-06) annuity formülünden.
+4. *Bugünkü değer:* Haziran 2024 piyasa girdileriyle AVM (q10, medyan, q90).
+
+**Stres testi**
+`stressed_value = avm_value × (1 − negotiation_discount) × (1 + price_shock)`, `LTV = bakiye / stressed_value`, `shortfall = max(0, bakiye − stressed_value)`.
+
+**Sonuçlar** (exposure 3,04 milyar PLN)
+
+| Fiyat şoku | Portföy LTV | LTV > %80 | LTV > %100 | Shortfall |
+|---|---|---|---|---|
+| yok | %74,0 | %30,0 | 152 | 13 m PLN |
+| −%10 | %82,2 | %53,8 | 556 | 41 m PLN |
+| **−%15** | %87,1 | **%66,1** | 936 | 71 m PLN |
+| −%30 | %105,7 | %92,5 | 2.989 | 304 m PLN |
+
+**Çıkarılacak dersler**
+- *Shortfall convex.* Şoku %15'ten %30'a ikiye katlamak shortfall'u dört katına çıkarıyor: daha fazla kredi %100'ü geçiyor ve her birindeki açık büyüyor.
+- *Negotiation discount ikinci bir şoktur.* %5 discount, hiçbir stres olmadan "LTV > %80" oranını %30,0'dan %41,5'e taşıyor — tıpkı %5 fiyat düşüşü gibi.
+- *q10 ile değerleme* kabaca %15 haircut demek: şok yokken kredilerin %63,6'sı %80 LTV üstünde.
+- *Şok yokken neden 152 kredi %100 LTV üstünde:* banka ilan fiyatına göre kredi verdi; AVM bu dairelerin bir kısmını bunun epey altında değerliyor. Bu piyasa hareketi değil, model farkı — interval'a bakmanın sebebi.
+- *Shortfall ≠ expected loss.* Zarar için borçlunun temerrüde düşmesi de gerekir.
+
+**Dürüst sınırlar**
+- Book çok genç (0–10 ay); neredeyse hiç amortisation yok ve LTV'ler yüksek. Gerçek bir book'ta eski, iyi ödenmiş çok kredi olur.
+- Teminat havuzu aylarca ilanda kalmış daireler — fiyatı yüksek olma ihtimali daha fazla. Banka açısından temkinli taraf.
+- Tüm şehirlere aynı şok. Gerçek düşüşler şehre ve segmente göre farklıdır.
+
+**Reddedilen alternatifler**
+- *Teminatı training ilanlarından seçmek:* model fiyatlarını görmüş olurdu; yeniden değerleme olduğundan iyi görünürdü.
+- *Default (PD) simülasyonu:* proje kapsamı teminat değeri. Buradaki çıktı bir credit risk modelinin girdisidir (LTV → LGD).
+
+### Glossary (EN → TR)
+
+| Term | Türkçe |
+|---|---|
+| Mortgage book | Konut kredisi portföyü |
+| Loan-to-value (LTV) | Kredi / teminat değeri oranı |
+| Origination | Kredinin verilmesi (açılış) |
+| Outstanding balance | Kalan anapara bakiyesi |
+| Annuity loan | Eşit taksitli kredi |
+| Amortisation | Anaparanın geri ödenmesi (itfa) |
+| Exposure | Risk tutarı |
+| Stress test | Stres testi |
+| Price shock | Fiyat şoku |
+| Collateral shortfall | Teminat açığı |
+| Haircut | Değer kesintisi |
+| Negotiation discount | Pazarlık indirimi |
+| LGD / PD | Temerrüt halinde kayıp / temerrüt olasılığı |
+
+### Interview questions
+
+- Q: What is LTV and why does the bank track it?
+  A: Outstanding loan divided by the current value of the collateral. It measures how much of the loan the flat would cover if the borrower defaulted. Above 80% is treated as high risk; above 100% the loan is under-collateralised.
+- Q: Your headline result?
+  A: Today 30% of loans are above 80% LTV. A 15% fall in prices raises that to 66% and puts 936 of 5,000 loans above 100% LTV, with a collateral shortfall of 71 million PLN on a 3.0 billion book.
+- Q: Why does the shortfall grow faster than the shock?
+  A: It is the sum of max(0, balance − value). A deeper shock both adds new loans above 100% and enlarges the gap on those already there, so the function is convex.
+- Q: Is the shortfall your expected loss?
+  A: No. Expected loss = PD × LGD × exposure. The shortfall is the collateral gap; it becomes a loss only for borrowers who default. It is an input to LGD.
+- Q: How did you deal with asking prices in the stress test?
+  A: With a negotiation discount applied to every AVM value, 0% by default and 3–8% as sensitivity. A 5% discount is arithmetically the same as a 5% shock, and it applies in every scenario.
+- Q: Which parts of the book are real and which are synthetic?
+  A: The flats, their attributes and prices are real listings. Loan amounts, LTVs, rates and terms are simulated from stated assumptions. The results show the method, not the risk of a real bank.
+- Q: Why did you pick collateral the model had not trained on?
+  A: Otherwise the model would be valuing flats whose prices it has memorised, and the LTV distribution would look tighter than it would be in real use.

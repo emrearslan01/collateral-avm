@@ -67,6 +67,13 @@ stress_test:
   mortgage_book_size: 5000
   ltv_buckets: [0.60, 0.80, 1.00]
 
+# ---- Synthetic mortgage book (used in step 11) -----------------------------
+mortgage_book:
+  reporting_month: "2024-06"      # "today": the month in which the collateral is revalued
+  origination_ltv: {min: 0.50, mode: 0.80, max: 0.90}   # triangular distribution
+  annual_interest_rate: 0.075     # typical Polish mortgage rate in 2023-24
+  terms_years: [20, 25, 30]       # each loan gets one of these at random
+
 # ---- Feature engineering (used in step 5) ----------------------------------
 features:
   h3_resolution: 8          # hexagons of about 0.7 km2 (a neighbourhood)
