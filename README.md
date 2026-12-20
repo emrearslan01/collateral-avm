@@ -1,1 +1,37 @@
 # collateral-avm
+
+**Kestrel Bank — Mortgage Collateral AVM.** An automated valuation model for Polish apartments
+used as mortgage collateral: what is each flat worth today, how confident are we, and what
+happens to the bank's loan-to-value risk if prices fall?
+
+> Work in progress. The full plan is in [PLAN.md](PLAN.md); this README is completed in the last step.
+
+## Status
+
+| Step | What | State |
+|---|---|---|
+| 1 | Repo skeleton, settings, data download, data dictionary | done |
+| 2–16 | Dedup, cleaning, EDA, features, models, stress test, monitoring, web app, docs | to do |
+
+## Data
+
+Kaggle dataset [Apartment Prices in Poland](https://www.kaggle.com/datasets/krzysztofjamroz/apartment-prices-in-poland)
+(Apache 2.0): monthly snapshots of sale and rent offers in 15 Polish cities, 2023-08 to 2024-06.
+The real columns are documented in [docs/data_dictionary.md](docs/data_dictionary.md).
+
+**Limitation:** these are asking prices, not transaction prices.
+
+## How to run (so far)
+
+Python 3.12. The commands are the same in PowerShell and bash, except for activating the venv.
+
+```bash
+python -m venv .venv
+.venv\Scripts\Activate.ps1          # Windows PowerShell  (Linux/macOS: source .venv/bin/activate)
+pip install -r requirements.txt
+python -m src.ingest.download       # downloads the raw CSVs into data/raw/ (no API key needed)
+python -m src.ingest.data_dictionary
+pytest -q
+```
+
+Learning notes for each step (English + Turkish) are in [docs/LEARNING.md](docs/LEARNING.md).

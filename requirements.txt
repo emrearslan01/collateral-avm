@@ -1,0 +1,9 @@
+# Python 3.12. Versions are pinned so Windows, Linux and CI install the same thing.
+# Libraries for later steps (scikit-learn, lightgbm, optuna, shap, mlflow, h3, onnx...)
+# are added in the step that first needs them.
+pandas==3.1.2
+pyarrow==26.0.1
+duckdb==2.0.1
+pyyaml==6.0.5
+requests==2.34.2
+pytest==9.2.0

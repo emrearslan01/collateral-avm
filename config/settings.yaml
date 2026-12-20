@@ -1,0 +1,63 @@
+# Central configuration for the Kestrel Bank collateral AVM.
+# Every script reads this file through src/config.py, so numbers live in one place.
+
+seed: 42
+
+# ---- Data source -----------------------------------------------------------
+dataset:
+  kaggle_slug: krzysztofjamroz/apartment-prices-in-poland
+  # Public download endpoint. The dataset is public (Apache 2.0), so no API key is needed.
+  download_url: https://www.kaggle.com/api/v1/datasets/download/krzysztofjamroz/apartment-prices-in-poland
+  sale_file_pattern: "apartments_pl_*.csv"        # one file per month, sale offers
+  rent_file_pattern: "apartments_rent_pl_*.csv"   # one file per month, rent offers
+
+# ---- Folders (relative to the project root) --------------------------------
+paths:
+  raw: data/raw
+  interim: data/interim
+  processed: data/processed
+  sample: data/sample
+  docs: docs
+
+# ---- Cities present in the data (checked in step 1) ------------------------
+cities:
+  - warszawa
+  - krakow
+  - wroclaw
+  - gdansk
+  - lodz
+  - bydgoszcz
+  - gdynia
+  - poznan
+  - szczecin
+  - lublin
+  - katowice
+  - radom
+  - czestochowa
+  - bialystok
+  - rzeszow
+
+# ---- Cleaning thresholds (used in step 3) ----------------------------------
+cleaning:
+  min_area_m2: 12
+  max_area_m2: 300
+  min_build_year: 1850
+  # price per m2 must lie inside these percentiles, computed per city
+  price_per_m2_lower_pct: 0.01
+  price_per_m2_upper_pct: 0.99
+
+# ---- Time-based split (used in step 6) -------------------------------------
+# Sale data covers 2023-08 .. 2024-06 (11 months). Train on the past, test on the newest.
+split:
+  train_end: "2024-03"     # train = months <= train_end
+  valid_months: ["2024-04"]
+  test_months: ["2024-05", "2024-06"]
+
+# ---- Portfolio stress test (used in step 11) -------------------------------
+stress_test:
+  price_shocks: [-0.05, -0.10, -0.15, -0.20, -0.30]
+  # Asking price vs transaction price: default 0 %, sensitivity 3-8 %
+  negotiation_discount_default: 0.0
+  negotiation_discount_sensitivity: [0.03, 0.05, 0.08]
+  mortgage_book_size: 5000
+  ltv_buckets: [0.60, 0.80, 1.00]
