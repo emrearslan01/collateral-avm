@@ -10,3 +10,5 @@ pytest==9.2.0
 # step 4: EDA notebook
 matplotlib==3.11.2
 jupyter==1.1.1
+# step 5: hexagonal grid cells
+h3==4.5.1
